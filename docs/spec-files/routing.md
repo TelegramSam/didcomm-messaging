@@ -126,8 +126,8 @@ The relevant entry in the DID document matches one of the following formats:
     "serviceEndpoint": {
         "uri": "https://example.com/path",
         "accept": [
-            "didcomm/v2",
-            "didcomm/aip2;env=rfc587"
+            "didcomm/v3",
+            "didcomm/v2"
         ],
         "routingKeys": ["did:example:somemediator#somekey"]
     }
@@ -142,8 +142,8 @@ or
     "serviceEndpoint": [{
         "uri": "https://example.com/path",
         "accept": [
-            "didcomm/v2",
-            "didcomm/aip2;env=rfc587"
+            "didcomm/v3",
+            "didcomm/v2"
         ],
         "routingKeys": ["did:example:somemediator#somekey"]
     }]

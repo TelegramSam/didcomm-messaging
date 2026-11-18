@@ -31,8 +31,8 @@ The out-of-band protocol consists in a single message that is sent by the *sende
     "goal_code": "issue-vc",
     "goal": "To issue a Faber College Graduate credential",
     "accept": [
-      "didcomm/v2",
-      "didcomm/aip2;env=rfc587"
+      "didcomm/v3",
+      "didcomm/v2"
     ]
   },
   "attachments": [

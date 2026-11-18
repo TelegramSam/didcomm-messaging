@@ -2,7 +2,9 @@
 
 A DIDComm message can be signed, either in conjunction with encryption, or independently (e.g., if the message will remain unencrypted).
 
-If a message is signed and encrypted to add non-repudiation, it MUST be signed prior to encryption. This is known as a [nested JWM](https://tools.ietf.org/html/draft-looker-jwm-01#section-1.2).
+If a plaintext message is signed and encrypted, it MUST be signed prior to encryption, and the encryption MUST be anoncrypt. This is known as a [nested JWM](https://tools.ietf.org/html/draft-looker-jwm-01#section-1.2).
+
+Authcrypt also uses a signature, applied *after* encryption as part of the [ESSR](#sender-authenticated-encryption) construction. That signature is defined in [Authcrypt Construction](#authcrypt-construction), and uses the algorithms below.
 
 #### Algorithms
 
@@ -38,7 +40,7 @@ When verifying the signature, an additional check must be performed (ideally, be
 
 #### Uses of Signatures
 
-* Non-Repudiation: DIDComm Encrypted messages are repudiable. If non-repudiation is required for a particular protocol message, the message MUST be signed before encryption. 
+* Non-Repudiation: Authcrypt messages are non-repudiable, since they are signed by the sender; anoncrypt messages are repudiable, but do not authenticate the sender. If the plaintext itself must be provable to third parties, or if non-repudiation is required while hiding the sender from parties other than the recipient, the message MUST be signed before (anonymous) encryption. Repudiable authenticated messaging is planned to be provided by a future DIDComm session mechanism.
 
 * Tamper Resistance: Messages that are shared without encrypting (e.g., [Out of Band Invitations](#invitation)) may be signed to provide tamper resistance.
 

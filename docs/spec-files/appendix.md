@@ -499,83 +499,104 @@ This example uses ECDH-ES key wrapping algorithm using key with NIST defined P-5
 }
 ```
 
-This example uses ECDH-1PU key wrapping algorithm using key with X25519 elliptic curve and A256CBC-HS512 for content encryption of the message.
+This example signs the [DIDComm Plaintext Message](#c1-didcomm-plaintext-messages) with EdDSA, producing the first [DIDComm Signed Message](#c2-didcomm-signed-messages) example, and then anoncrypts it (anoncrypt(sign(plaintext))) with ECDH-ES key wrapping algorithm using key with NIST defined P-256 elliptic curve and A256CBC-HS512 for content encryption of the message. The `cty` header of the JWE identifies the signed message inside.
 
 ```json
 {
-   "ciphertext":"MJezmxJ8DzUB01rMjiW6JViSaUhsZBhMvYtezkhmwts1qXWtDB63i4-FHZP6cJSyCI7eU-gqH8lBXO_UVuviWIqnIUrTRLaumanZ4q1dNKAnxNL-dHmb3coOqSvy3ZZn6W17lsVudjw7hUUpMbeMbQ5W8GokK9ZCGaaWnqAzd1ZcuGXDuemWeA8BerQsfQw_IQm-aUKancldedHSGrOjVWgozVL97MH966j3i9CJc3k9jS9xDuE0owoWVZa7SxTmhl1PDetmzLnYIIIt-peJtNYGdpd-FcYxIFycQNRUoFEr77h4GBTLbC-vqbQHJC1vW4O2LEKhnhOAVlGyDYkNbA4DSL-LMwKxenQXRARsKSIMn7z-ZIqTE-VCNj9vbtgR",
-   "protected":"eyJlcGsiOnsia3R5IjoiT0tQIiwiY3J2IjoiWDI1NTE5IiwieCI6IkdGY01vcEpsamY0cExaZmNoNGFfR2hUTV9ZQWY2aU5JMWRXREd5VkNhdzAifSwiYXB2IjoiTmNzdUFuclJmUEs2OUEtcmtaMEw5WFdVRzRqTXZOQzNaZzc0QlB6NTNQQSIsInNraWQiOiJkaWQ6ZXhhbXBsZTphbGljZSNrZXkteDI1NTE5LTEiLCJhcHUiOiJaR2xrT21WNFlXMXdiR1U2WVd4cFkyVWphMlY1TFhneU5UVXhPUzB4IiwidHlwIjoiYXBwbGljYXRpb24vZGlkY29tbS1lbmNyeXB0ZWQranNvbiIsImVuYyI6IkEyNTZDQkMtSFM1MTIiLCJhbGciOiJFQ0RILTFQVStBMjU2S1cifQ",
+   "protected":"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiY3R5IjoiYXBwbGljYXRpb24vZGlkY29tbS1zaWduZWQranNvbiIsImFsZyI6IkVDREgtRVMrQTI1NktXIiwiZW5jIjoiQTI1NkNCQy1IUzUxMiIsImVwayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6Im1Dd1ZLcldXOWNUekphTVVsWVJVZzVGRW1TT09FRWRnamZwRTlPaVJGSXciLCJ5IjoiTDI1WUpGQWtBTmtZaTZVUVIzR25GclRUell0NzQwYnZxUUpTeDI1UmY3byJ9LCJhcHYiOiJ6LUxxcHZWWERiX3NHWW4zbWpRTHB1dTJDUUxld1l1Wm9UV09JWFBIM0ZNIn0",
    "recipients":[
       {
-         "encrypted_key":"o0FJASHkQKhnFo_rTMHTI9qTm_m2mkJp-wv96mKyT5TP7QjBDuiQ0AMKaPI_RLLB7jpyE-Q80Mwos7CvwbMJDhIEBnk2qHVB",
-         "header":{
-            "kid":"did:example:bob#key-x25519-1"
-         }
-      },
-      {
-         "encrypted_key":"rYlafW0XkNd8kaXCqVbtGJ9GhwBC3lZ9AihHK4B6J6V2kT7vjbSYuIpr1IlAjvxYQOw08yqEJNIwrPpB0ouDzKqk98FVN7rK",
-         "header":{
-            "kid":"did:example:bob#key-x25519-2"
-         }
-      },
-      {
-         "encrypted_key":"aqfxMY2sV-njsVo-_9Ke9QbOf6hxhGrUVh_m-h_Aq530w3e_4IokChfKWG1tVJvXYv_AffY7vxj0k5aIfKZUxiNmBwC_QsNo",
-         "header":{
-            "kid":"did:example:bob#key-x25519-3"
-         }
-      }
-   ],
-   "tag":"uYeo7IsZjN7AnvBjUZE5lNryNENbf6_zew_VC-d4b3U",
-   "iv":"o02OXDQ6_-sKz2PX_6oyJg"
-}
-```
-
-In this example, the message is first signed with EdDSA digital signature and then encrypted with ECDH-1PU key wrapping algorithm using key with NIST defined P-521 elliptic curve and A256CBC-HS512 for content encryption of the message.
-
-```json
-{
-   "ciphertext":"WCufCs2lMZfkxQ0JCK92lPtLFgwWk_FtRWOMj52bQISa94nEbIYqHDUohIbvLMgbSjRcJVusZO04UthDuOpSSTcV5GBi3O0cMrjyI_PZnTb1yikLXpXma1bT10D2r5TPtzRMxXF3nFsr9y0JKV1TsMtn70Df2fERx2bAGxcflmd-A2sMlSTT8b7QqPtn17Yb-pA8gr4i0Bqb2WfDzwnbfewbukpRmPA2hsEs9oLKypbniAafSpoiQjfb19oDfsYaWWXqsdjTYMflqH__DqSmW52M-SUp6or0xU0ujbHmOkRkcdh9PsR5YsPuIWAqYa2hfjz_KIrGTxvCos0DMiZ4Lh_lPIYQqBufSdFH5AGChoekFbQ1vcyIyYMFugzOHOgZ2TwEzv94GCgokBHQR4_qaU_f4Mva64KPwqOYdm5f4KX16afTJa-IV7ar7__2L-A-LyxmC5KIHeGOedV9kzZBLC7TuzRAuE3vY7pkhLB1jPE6XpTeKXldljaeOSEVcbFUQtsHOSPz9JXuhqZ1fdAx8qV7hUnSAd_YMMDR3S6SXtem8ak2m98WPvKIxhCbcto7W2qoNYMT7MPvvid-QzUvTdKtyovCvLzhyYJzMjZxmn9-EnGhZ5ITPL_xFfLyKxhSSUVz3kSwK9xuOj3KpJnrrD7xrp5FKzEaJVIHWrUW90V_9QVLjriThZ36fA3ipvs8ZJ8QSTnGAmuIQ6Z2u_r4KsjL_mGAgn47qyqRm-OSLEUE4_2qB0Q9Z7EBKakCH8VPt09hTMDR62aYZYwtmpNs9ISu0VPvFjh8UmKbFcQsVrz90-x-r-Q1fTX9JaIFcDy7aqKcI-ai3tVF_HDR60Jaiw",
-   "protected":"eyJlcGsiOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJObHJ3UHZ0SUluZWNpeUVrYTRzMi00czhPalRidEZFQVhmTC12Z2x5enFvIiwieSI6ImhiMnZkWE5zSzVCQ2U3LVhaQ0dfLTY0R21UT19rNUlNWFBaQ00xdGFUQmcifSwiYXB2Ijoiei1McXB2VlhEYl9zR1luM21qUUxwdXUyQ1FMZXdZdVpvVFdPSVhQSDNGTSIsInNraWQiOiJkaWQ6ZXhhbXBsZTphbGljZSNrZXktcDI1Ni0xIiwiYXB1IjoiWkdsa09tVjRZVzF3YkdVNllXeHBZMlVqYTJWNUxYQXlOVFl0TVEiLCJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiZW5jIjoiQTI1NkNCQy1IUzUxMiIsImFsZyI6IkVDREgtMVBVK0EyNTZLVyJ9",
-   "recipients":[
-      {
-         "encrypted_key":"ZIL6Leligq1Xps_229nlo1xB_tGxOEVoEEMF-XTOltI0QXjyUoq_pFQBCAnVdcWNH5bmaiuzCYOmZ9lkyXBkfHO90KkGgODG",
          "header":{
             "kid":"did:example:bob#key-p256-1"
-         }
+         },
+         "encrypted_key":"avwUM4dzAY9TzxwjUOSEyVJiclFKrjMbiulYhsu468RRHF7Qwht2cJojoj8LCpEjzqAJ_lM4ApD2gdX1PrS7L7M2-SOEqxEY"
       },
       {
-         "encrypted_key":"sOjs0A0typIRSshhQoiJPoM4o7YpR5LA8SSieHZzmMyIDdD8ww-4JyyQhqFYuvfS4Yt37VF4z7Nd0OjYVNRL-iqPnoJ3iCOr",
          "header":{
             "kid":"did:example:bob#key-p256-2"
-         }
+         },
+         "encrypted_key":"GlzvxoIWNWuDsi8ISznFeEQnfUaZTqDIaB5B9LGU52oXecH-JV7Jdjrg6Q00xpJqArv0H7rK3CF_SwkGwpGAmVb9ciBRJgRO"
       }
    ],
-   "tag":"nIpa3EQ29hgCkA2cBPde2HpKXK4_bvmL2x7h39rtVEc",
-   "iv":"mLqi1bZLz7VwqtVVFsDiLg"
+   "iv":"k57cSXbjPnWP6MuDr5gGTw",
+   "ciphertext":"lc7pxBdEKl1CgruqlmdQipxsqeLxjOGXQLWVH4uJzmVxSDVy1QDcUO1v-qRLO7oHoRO1GljtgYUHL8nN4UJYbT7o6Kf32SYPq1QSBkR24kSP9mibtHvnhvhljVBUzrxZ0fRpS5Jh-y0wCRPYcCAvsCMafzZmiWvzmXVr9Xy2owgMLupZhm6LkeY_3A34toDSiCMrrIO4Kuc4y839J9DwLwVxibIQURDkbTTkZm9XdZzd7oO6GJYNSImCZgbqJNNx-IDzufWY2FzEGekHlxwpd8RjFTl92nA_hoLUPkeTN3EuKJWj6XszxT2KvgKNMl1LrygubC0eGh2CVEn2jVX_npRDClD7TnRIO_E_wtZacRPtNGA8_10SjIROqBiRGJB1-VSwFyCQspTF1VdHXdhgM7MkynrVNu2LL-HMjCXHpm2UHprIRXdlAGxmVuZNDkqd_QlcxqVs1d-FRbSmuFE_0EnvIsWikxCC35aBdXoFAauJrYAMF4EcOzECqERimPh0wxhCqzGRlqYLCE0Mg31yc7Nh4qNUi6LSrEtU_onzgmDP5OH9jVNO9NrU-sg6cTT9JrTKNuu7HJRJgH-X4qjheSaaaivjCDKjH6XWWF9Ucj_s2WLrRhAeZ_BttGuTriq6182U-UKDbeaezCypGSaZjVgZx5mifQCscfXvy8FUnoS9huiYpDlTDn2K-Gg8J7_YhVm8SwQOb6EYu-v4GfIRUcmQgTy8lJZk9-wKbVPX9JSe8GKgazmUnJfOOILg4Ezlge-eE4gm3sOSLq5E6ITaRQpBivVw0rD6uOPlLizZBgJ3dZ_76eZrXNBShm7RSXGGKb7mCWdUSzBvMY5G8ZzxBw",
+   "tag":"1TmYLW2BDlEiPoM3D6rFBueoUmKoj-n554jB-hlmgb8"
 }
 ```
 
-In this example, the message is first signed with EdDSA digital signature and then encrypted with ECDH-1PU key wrapping algorithm using key with X25519 elliptic curve and A256CBC-HS512 for content encryption of the message. After that the message is encrypted a second time with ECDH-ES key wrapping algorithm using key with X25519 elliptic curve and XC20P for content encryption of the message. The second anoncrypt is used to protect the sender ID.
+#### C.4. DIDComm Authcrypt Messages
+
+This section provides examples of authcrypt messages, built with the [ESSR](#sender-authenticated-encryption) construction. Each authcrypt message is a JWS whose payload is an anoncrypt JWE, as described in [Authcrypt Construction](#authcrypt-construction).
+
+Authcrypt requires the plaintext to carry the sender's signing key identifier in the `skid` header. The following plaintext is encrypted in the first and third examples below. The second example uses the same plaintext, with `skid` set to `did:example:alice#key-2`.
 
 ```json
 {
-   "ciphertext":"lfYmR7CNas5hOePxWQEkUEwzSRds3t5GkMW4VUZKJWJ7H3y1X8a1RnUg3c0BCqdszzhZk8xE0vfQ67vJAWGdev8OWy7oGY_e1o4iAVj3mPNfnV5N7sjld6yUhrxqDsxtmVAp7LAipbJNhxqBoEXdb8hPbdPeUIov-5X0_cQHpHalSD6zMoyUPb0cCnw8bfmdN3aaVDrzsZRIkvhezZCkaQFMO75XKVEDyTzn8Eqwgpg_tzD_Hr00jHa9mTyTiDA_1ZzqleF-XSe5NEtFc7_BukgjPWMZAouPMWwIP0h-BPULxUzYcWKfC6hiU2ZuxWz8Fs8v9r6MCAaPOG37oA_yfWwE_FWl7x61sl6iZfDVQhOTkdlXNoZ0LiaC4ImXop2wSvKimkGqhysj1OefrUrpHmSx1qNz7vCWqW8Mo7fykXQCVYr6zXmcvWF5-KvXDu6DR3EFlgs6An9tWLv1flDrZWb-lS6RlL6Z8AqmLjP0Yb2r6mTopiulTTpXXpwe-Qs1_DHDGi0DfsZmcYhyra-F8YQ3tGIgy6wWCtyBh7Fq_zRy8RMvV3DkaLHYTekIle0YOoRdZRJBb3ycXHycIi7iT1ewOFlIGjsBg73Hkqa6O1weewS3uIxl4veO6cBOksfDRpC279X9tV1HDqROBolNBsWHQ2UpUD1Bat8UnfJMrwBcZkGQCjhlR9SSlZzEIqP3leRh5e2y2FGTm7wNRNwmgl6s6OUiKD-nbUnnSugGzolbavafHS80XrdfEuUyuPjnpQQQROapFfcjd7dSLd58g9OjOEqb1-Edk4KcW-yYU17_zfIzv1qykEH7F22Nq9HGbReXuao83ItUWgpBDZ-uf-_RbcpW2X1U5QGnI1SF4Trbhx74lnswEF_AlZ4SUh7frcMfKQLYobT1X_wIEY8pwN1AzWf482LJKKsxm0EcY73vf0n3uT_OS3EgBNCVYyF6_snm7MdOV-RM5ZZyQl64BsZ4aL4RVVCOa8bxYGPxvpOf9Ay-aQjwYQfyFxayRJiQWkywk8SRAdLLfSiveqvXAoIIi_XI98CRIaJ6DSKr-TuCDlz4yVP_8emS_S0S7F-Buh-P6nzjdJ04CAm95p6do_q8jk1IRHvubqrPKcpvk4U3p-6obJK9feJPffoe3-ddJvKJ5h8Et3xEKG7oId3NkbbFfYUnkEyC_wUeKtyrXK8uBz5HKhW1S27qsBAnKv5WTCyfrDsfX0eTaqdeJ3O9uR4niBc2sa2t89G5AEKWcOUnJcytAAAuhMZiz2zXXhmffPG5A7QSmZMAl75CP6ulN0KCBE0nTeuvNPueqpF4PV4CCcMfokz0hu5k5oo9FHfkQMVDBTiQUtEezIXiglqhu6VwcDgbbatAKUIYxnoisHKPg17zGMl5VMULVY5WBYPAUylKpWELnMc9BHUHNUxfSVlqdd847v__D1Go17MTsQujVGQQuM61Ay0-z1JwN0fki0M8t20U_sWX5jNMbdZCPBxy7rpZlztaF01j1NCaM3ZPh-_KLy8vQ584R5I5LlE5OejgyLQYMOMzSgUZZEAeTGV_S-kEnt36k-L8Kbyv_LWuiuTQzwLSwlmWOKLdDbmjEjA1JsEaKmorDKz0q7MFIoC-gKKJBjPTJ5PxJLJj4RHOxxDWhx00HjLLE3S1B6uAvKVUhN4ka_wWusVqffrRZm_e7Oz0hbCO8pT4tzlbFWTu0-O44kHkRjfubEi4PnaNzKbGMXTrDo7aY6sgiDB8KlJSsKrNeG0OLjBAYF_zmHlrqctFQidTD_YIDzcSfkCTrMoOYa07nXG6E1nArScOgkNuNkPVhCq_VD6w-pZ1mSUBwKVCnjNueTrB5RvFBydaoWcAAX3OtH8yFeDWGzlRYWJNKEKull_Vah8B7nwwnTPxyeUwnr2txlwDvLx9ASrl5CjwvLc9bL7jCa6SrWt3hPjvjDY4JdFxnCqyyXD11Mpt2kyA4TTBaBbzI5Kja6pKsCUw0QCTCfTBu7bKGTOJKai32c4WRXvpVgIowOzdyjtKD0LgnY2fRTpJWpcTMVAHPfSad0jc23iTwOKcJQ0n_ExfOxzW_PSvAYbakrRwdZdDefb_fLrILxgS7OA9KepGQOJnp0-X_o1bBkXsm_cvVhcprLViUxHR1uCTMXaUl24viekps45aODvfBj5OsG3GrEShqtLb7ukEHEJjLsIe1l-4kFtNp4RlPZlapYgNyMSjnGopw2D51khuOHdJ2yLWASgFJPIa4dan4KTcDhp7qmbijN8JR_s_p1DB4E1nFlQPuncA8lIiuGv2PKHKXQkkuHcKmPMYTjRlam5IBHXQPV_njHMAIV60XU8kxa5G7t-Iwl_6OeRIj_HXdf5mfdTNEYlwbQWHInkS4U32RD9Kf0u6SC1bpRZx6AbFK8xlIgUPhB_sP3kG_ZZIZhcJ1Oy6Q7pAzmKXZYWKMkDWZk7a-WsiA0Z8gOcd7PYA13GRIw0MT_GIRcFRfkp7821j2ArHHo6jagqMdEuCZHzHrfwD0XHzT4FP3-aTaHIqrKx0TiYRfn2k2Q",
-   "protected":"eyJlcGsiOnsia3R5IjoiRUMiLCJjcnYiOiJQLTUyMSIsIngiOiJBYmxoeVVENUxYNE9zWDhGRTVaODRBX09CYThiOHdhVUhXSFExbTBnczhuSFVERDdySDlJRWRZbzJUSzFQYU5ha05aSk54a1FBWC1aUkxWa1BoNnV4eTJNIiwieSI6IkFQTjh6c0xEZGJpVjN0LTloWTJFQzFVZWEzTm5tMzFtNWowRmNiUWM0Y2ZWQmFNdzVCQ2VpcU9QWkljZTVMNjI4bnVORkxKR2szSjh6SVBPYUlLU0xmaTEifSwiYXB2IjoiR09lbzc2eW02TkNnOVdXTUVZZlcwZVZEVDU2Njh6RWhsMnVBSVctRS1IRSIsInR5cCI6ImFwcGxpY2F0aW9uL2RpZGNvbW0tZW5jcnlwdGVkK2pzb24iLCJlbmMiOiJYQzIwUCIsImFsZyI6IkVDREgtRVMrQTI1NktXIn0",
+   "id":"1234567890",
+   "typ":"application/didcomm-plain+json",
+   "type":"https://example.com/protocols/lets_do_lunch/1.0/proposal",
+   "from":"did:example:alice",
+   "skid":"did:example:alice#key-1",
+   "to":[
+      "did:example:bob"
+   ],
+   "created_time":1516269022,
+   "expires_time":1516385931,
+   "body":{
+      "messagespecificattribute":"and its value"
+   }
+}
+```
+
+This example signs with EdDSA (key `did:example:alice#key-1`), and encrypts with ECDH-ES key wrapping algorithm using key with X25519 elliptic curve and A256CBC-HS512 for content encryption of the message.
+
+```json
+{
+   "payload":"eyJwcm90ZWN0ZWQiOiJleUowZVhBaU9pSmhjSEJzYVdOaGRHbHZiaTlrYVdSamIyMXRMV1Z1WTNKNWNIUmxaQ3RxYzI5dUlpd2lZV3huSWpvaVJVTkVTQzFGVXl0Qk1qVTJTMWNpTENKbGJtTWlPaUpCTWpVMlEwSkRMVWhUTlRFeUlpd2laWEJySWpwN0ltdDBlU0k2SWs5TFVDSXNJbU55ZGlJNklsZ3lOVFV4T1NJc0luZ2lPaUp5TFdaSlYwMVpMWEZuTkVWc1kwVlROVzFsTVdkUmRYUk5hbFpFZDBGMVVuQnVZVTlxWTI4M2RGRmpJbjBzSW1Gd2RpSTZJazVqYzNWQmJuSlNabEJMTmpsQkxYSnJXakJNT1ZoWFZVYzBhazEyVGtNeldtYzNORUpRZWpVelVFRWlmUSIsInJlY2lwaWVudHMiOlt7ImhlYWRlciI6eyJraWQiOiJkaWQ6ZXhhbXBsZTpib2Ija2V5LXgyNTUxOS0xIn0sImVuY3J5cHRlZF9rZXkiOiI2cXdNT2UtWGE2eXJrc1dPRS1mNHBOWkVwVzkzeUstODNiRHFLemxxRDFNUjJDakppaGhRTnFkWVpETjlHQk0xSHFRZ0lGMmR3T09GQjc5ekk4dWJuWkh1a2ZJTVliZDEifSx7ImhlYWRlciI6eyJraWQiOiJkaWQ6ZXhhbXBsZTpib2Ija2V5LXgyNTUxOS0yIn0sImVuY3J5cHRlZF9rZXkiOiIyTUU2Z0MweC1lYjVDQkRRTzVYZWdGcV9CYkp6bnJ6RFVxckRma0UxNGVhQzR3WlJnM0hWcXVwWmdSS0pwOGx2NlBTbUNWY2VfbXRxck9MbDFDY1Q3Wm5IcDN2VV9ZS2QifSx7ImhlYWRlciI6eyJraWQiOiJkaWQ6ZXhhbXBsZTpib2Ija2V5LXgyNTUxOS0zIn0sImVuY3J5cHRlZF9rZXkiOiJSalJ3VkpBQUpIZE5DaFVocmZTRWdUZlQzN3QyeTBGTG1TXzVFbXo1VWx2dXNYUnNxRVoyZXVIM21XaVdLeld3OVNMQ19ENEtTM3d6VWhhVnlmN25kckZFQjhEbFpqNmEifV0sIml2IjoiMElXbGZNTDczLVd2dFNBYmlCbF9RdyIsImNpcGhlcnRleHQiOiJkNG0zbDBBd1NlWmZNWkNTWnZ3ejcwalZMb2FNdExGd1ptOFBDRG5Lb21FZUp6bm9mcUNoM2s1TV82dGdsek1EUXhYRHdJQlYyZzFreGpaa3BOVno1MjhPMlZ2RnppcENOVkppOENrLW03b2J0eU1wMUo4SzJNTUtWQjdoTjQ2d0hvUnlrdzBNRTd0YV96cWMxYXgwOGpuYW9HaXBBb1dmd1Byd3ZKU1dMcllxNnJ3M1RMQV9pZm1hMFhuZDlyXy1sRjIwYmpQVUFvelFQVXZzVERpeXRZRzYwbExyOGtaWkpHYnU3MVNYXzZ0TG5jWndlME9RQkVMTDhvMTJhWTZERHZ0aU0yWGJQbWUyZmpiY0hZbFRqMjl4cjJ1Sm9LX3VZMXFiSVl1UG92ZUM1elF6U2wzTHV4Tl84UU1TRUw5RGoxZzBiQ0RxMzhRM204ZmF6ZmFSbjV1VjBiSFVySUpPZDN3Ml83S2lIOGNqVkRtblVndnhvZ3JBRmlWOUpTZDY3ZEtBaU5BZE5rZmNLT0xZdi1jbTNjLUNZem5jOVIwZUJkMG5OQ2NoUk1jIiwidGFnIjoicFNBV09jYi1oNWVVOXgxaVc1MW9NMlVkSDJkOEFpZGU4OXVTLU93N2pKNCJ9",
+   "signatures":[
+      {
+         "protected":"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWF1dGhjcnlwdCtqc29uIiwiY3R5IjoiYXBwbGljYXRpb24vZGlkY29tbS1lbmNyeXB0ZWQranNvbiIsImFsZyI6IkVkRFNBIiwia2lkIjoiZGlkOmV4YW1wbGU6YWxpY2Uja2V5LTEifQ",
+         "signature":"KM1N3q02l9obcCSvIbfiIOmdJBmKIulnBwKqW0LPhiYsmkXN6FiurnLIS2vUpBxWNFoTot4WB2eSIw7-EJ8oDA"
+      }
+   ]
+}
+```
+
+This example signs with ES256 (key `did:example:alice#key-2`), and encrypts with ECDH-ES key wrapping algorithm using key with NIST defined P-384 elliptic curve and A256CBC-HS512 for content encryption of the message. The signing key and the recipient keys use different curves.
+
+```json
+{
+   "payload":"eyJwcm90ZWN0ZWQiOiJleUowZVhBaU9pSmhjSEJzYVdOaGRHbHZiaTlrYVdSamIyMXRMV1Z1WTNKNWNIUmxaQ3RxYzI5dUlpd2lZV3huSWpvaVJVTkVTQzFGVXl0Qk1qVTJTMWNpTENKbGJtTWlPaUpCTWpVMlEwSkRMVWhUTlRFeUlpd2laWEJySWpwN0ltdDBlU0k2SWtWRElpd2lZM0oySWpvaVVDMHpPRFFpTENKNElqb2lSakZmVXpGUWVHSk1SMHBTY21wMFpHNW1la1l0WmpadlpuZGlSMkl6Tm5Oc1ZWbE9WbXgwTWtGMGJHMU9SbVZFTURSc1RtVldaMDFrWVhkV2JHeHdNaUlzSW5raU9pSnlVVzVOZDJrM2RscGtTSGx3UzBwM09UaGtXVlpXWnpWdGVWUTJXVkZtT1RodVJrMUROREpEWkdkblJFTndRWFJEUTNOeVExQlVjVlExV2xrMFNsa3dJbjBzSW1Gd2RpSTZJa3hLUVRsRmIydHpOWFJoYlZWR1ZrSmhiRTEzUW1oS05rUnJSR05LT0VoTE5GTnNXRnBYY1VSeGJtOGlmUSIsInJlY2lwaWVudHMiOlt7ImhlYWRlciI6eyJraWQiOiJkaWQ6ZXhhbXBsZTpib2Ija2V5LXAzODQtMSJ9LCJlbmNyeXB0ZWRfa2V5IjoiMmtoaWRnQTF3ZEs1OEE5RlM1UUZJYlNtcWV1dXBpbjVvUEd1aTNTR1FRdGh3NlhvTTVIdkxsNlNOX05LQ01vTThHR21vZUpQbkhRNEE0WXJuSDhWVExjYVdXQVdwV2o3In0seyJoZWFkZXIiOnsia2lkIjoiZGlkOmV4YW1wbGU6Ym9iI2tleS1wMzg0LTIifSwiZW5jcnlwdGVkX2tleSI6Ikk5aHdJS2x6bXJ2a2VQbkNUU1EyRTF1N0pwZTRoeHJsVzYwZkRzcTlTc1pzdnR6Rk9MV3FMYUhZU3NaSFdZX21jUDNGZVNNRmR2Nk9OemZBY0lyYzdpbzVqbHJ3UlNBZiJ9XSwiaXYiOiJqd3Nqb3MzcnIxRFVVeW1aUE5wWjlBIiwiY2lwaGVydGV4dCI6IkNpZEVUV054OWVPbldUcWxJdldlenR3RzY5aENGRHRMOHE5WFVjeWRHSVpwa0xNVWpUYmRkeGtUbjg2cTY1NVNuTVJ3cFFtdXR2bUJ3dnBIczhNZE12UFhUOHBadHZjQTJQeGEyZVBDSzB4VDF1ZktmMUFYMkI3Y2g2REhON1JMMThfTkd0VC14dG02WVZaV2ZhWFJHcUxWeVdGb2NzR2tDZXJ0di13b1o4WGhLaklBcFVzUEZhYVpYUEt5WUVrTU1EVHUyT095aktxXzJURG8yVmpIUHNJRGI2alB1d2pyajRYWTVQQ3NlT3UzTlJEeERKM2xWUEpFWm83SkZtOFJFM1FOLWVHY3Nxd0hZcjh0TjZqVG5xdmFjVUdUZ2t5Qm5ucXl6QlFSNWxpRVl1eU9oVER0c0Y1VlRETm14SGtQLVVoTml5THZJZWprZGVIUnRKMDJpY0lYMUxPTlJjdERVLTE3bXZXVWVteHdZQnptQ3IzdDdiNjZMaG0zdmZseUJQeFJDc0lmMG5tV3pCYmVpYS04cFFFSjdDUVpXLW5JWGs1cWFPUnZQcnciLCJ0YWciOiJ3YzZneU1Kc0oyRXBZUWgxbS1TM0lyOGxMUkZ0dzNuVEdtZ3VxVEZOVGNFIn0",
+   "signatures":[
+      {
+         "protected":"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWF1dGhjcnlwdCtqc29uIiwiY3R5IjoiYXBwbGljYXRpb24vZGlkY29tbS1lbmNyeXB0ZWQranNvbiIsImFsZyI6IkVTMjU2Iiwia2lkIjoiZGlkOmV4YW1wbGU6YWxpY2Uja2V5LTIifQ",
+         "signature":"snLSlg7AVyNEhjy9-60G0BqVZmC6KbGlKi52sQnDYDCJMYa4OFcd19enZpqkgBqRryHAFXUTQHVzKC4yImWBYQ"
+      }
+   ]
+}
+```
+
+In this example, the first authcrypt example above is encrypted a second time (anoncrypt(authcrypt(plaintext))) with ECDH-ES key wrapping algorithm using key with NIST defined P-521 elliptic curve and A256GCM for content encryption of the message. The outer anoncrypt hides the sender's identity and signature from everyone except the recipient. The `cty` header of the outer JWE identifies the authcrypt message inside.
+
+```json
+{
+   "protected":"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiY3R5IjoiYXBwbGljYXRpb24vZGlkY29tbS1hdXRoY3J5cHQranNvbiIsImFsZyI6IkVDREgtRVMrQTI1NktXIiwiZW5jIjoiQTI1NkdDTSIsImVwayI6eyJrdHkiOiJFQyIsImNydiI6IlAtNTIxIiwieCI6IkFZelowbTV3ZEIyek1NbEd4SkhjYjFPdHVMcW1EcEVMNW9fX1Zwb0xPNjNRQ3BYRVFzNHBMODZjOXBReUJrdXkxV3ZYaW91MWp3MnlGb0VIckVRaWdpMUUiLCJ5IjoiQVU4Z2FZVEpBYm1kRlRvR2F0MG5POGFRMGlXNkRLNWZPMXl2T3FWVFVWOGJPVU0tdnJ2cjBBZW5IT1puNTYzZW5aVWF2ZVNXRXJsVUhra0dtYWJ4bm5NMCJ9LCJhcHYiOiJHT2VvNzZ5bTZOQ2c5V1dNRVlmVzBlVkRUNTY2OHpFaGwydUFJVy1FLUhFIn0",
    "recipients":[
       {
-         "encrypted_key":"iuVx5qAiRtijMfHnkF95_ByjHyiAmRqNTrExrEQK4p7HwW7sit1F0g",
          "header":{
             "kid":"did:example:bob#key-p521-1"
-         }
+         },
+         "encrypted_key":"MIfnlijfpl1OI-Vu-RSnVAFAL4--iS8Ri1i8ha-DwU_VVuA-0xDD1g"
       },
       {
-         "encrypted_key":"6OWnv-tY1ZDUBt8uRNpmteoXTVDzRGz2UF04Y2eh2-bp2jiViU8VCw",
          "header":{
             "kid":"did:example:bob#key-p521-2"
-         }
+         },
+         "encrypted_key":"0IwKhQLHl3MIR8LWuCdO7jucaWb9b8jknV5OZQsyMxqYz7a5CRdkQA"
       }
    ],
-   "tag":"pEh6LS1GCTYQaWR-6vAe_Q",
-   "iv":"ZMHYqq1xV1X81bFzzEH_iAfBcL75fznZ"
+   "iv":"A09Ylhk5t-1k6PIB",
+   "ciphertext":"nyHQ4FDbZXEKU1u2LwcPtCNOkKIhquax0GZe0X989-JG81bsUis5UQeIWJ_jWL0oYPaPtnK_AVLYYX11_dDlc4F2Ao-B36xm_PpDKdW6Q7PuncplrKJ8YI-QqNuX_sJNEfyGuUHp-pNEAgAuFlJd7qTg3sZRXZ1Q5-WdZhVjOwbbe2yZyyW7Xo4cgKRx_iK0vesfFuyCNOdY-iylReOGBJBiHdBPwn8blW7VgG2X1DgBqDUU4tvA0WJ1Vtr0vhUuU5dlLot7A-PmWqHssqHe-EXhmDAUxkpR9ksC8cU8zEm3GemLVJ6WWY3cSHXWtQRHKzmkwlwHLiWUudk1dK7BsOPH1ILdkk9lInpaPYHVcYZ209glRBxjEZNTE0V1TyXg5NrpK_KVT_pInYd8BaFmU2381MKLCAUTtA0Ep-s_jermJQSD6PZvsWaJ7EnMcXQf-qggVyV1mVmbuwvpBAOm4PRz9qI41FKGrcZuP7lqs_80JS8xuOtTfgL4czTHghb1ID1xYaGP-wl4JjNQVW-Pth8IekLQ5VKipdVjrmcgzDwmhscMbHXD4QiWKNrhFvEOFdqwH47ck02jVSgp_g60Ex__2OXa6LE9H91ludH985D5NppCAiir0-dvgs23BGFnLBtl8Nd5PHEfhoTXecq71LyBW745-JUzN4oQ8mSJgCfzSTwUnkOMOUx81khO7Pp9_W11NyYkIfqmefikmrm95ygtviL5Vocax6idl5F58VOA2Dg2qRghXCleEPDyy5FcJyzbhBTMGqridtO-dCWQX7a5Q67qOLtQSB2Glf1i0q1vWJWD8mLDln-cvcnSe3PZLd6cyk-I2MIG3jov_q-DcRw-Ctw4gepYb6HeciZDoZkJgxz76EjCjnrQbcy-KJH7PDtnm7biHNBcJbpHk_KVomB6kHeum7MdPFgW74UMsUKTwKWqVs1s53r6RfyQ0hY9s0kCe9VxfAVIRdRcyQE80N3o8eRnmFov2Ellsv-XBDzWGZnXYvGLNWUrRjDZt0fo0mLL-TaPfY2DNqqvk-8E1lwbKivKPNBC-EcJgOQl7K__eVFtM9DYnEZMBGjksHrNDwkrIfBVeVJmfFJbDjYDpN_Q8CTjgKuhCdFM4luesrbPjVTj-Q99D_w8UrBjUVgNLs7MijP6nFh6b0tUS5t6oStjh7yidWwOrFyc13aMKY3QqU3M1d0TEwOdXG6fBs4EDnOxctvFGx62euIofTjJ5MlA958vig1v6u4wzWs8MX7BNPk0D9fODafRx4z4Eo5VjVMzi6gt3Ksk___tAkFkXwc5fBEGtn2bGXcLKj5gvDahRoMa525Kdo5lgWVLryI_rq645acMzHv4QrR7TMhLzA-CoxlmgwrgVsaqai1vO_tjAaIhHm29kMAdfCSWM27pHKr4Q2hie6tzusALh7gTqEcfaj-UgeLgy6A_IOdnkyBIWW2Uk5b-m3JsO3otwkDMxdSRCID-71o_rxTwpjXDsHtmYQEh1FEJX-tt9BGYJNzt1cEg5lttR-A1jnqt9YGvIjCJgrWSMVnJmUTMiTsA10FgVYMKtnhQHY241jmVf6HDtQZ8bNHE1GYquYRPwV2cyQraqVZhZuDU_z5_P8jo1lhrEfrtBUPXcWshRbmBU91GF3m9d2RN2bLBycBBS8Vdp_A01Gj5ccRjGrOStGTvvKl1B6cmMSCGqMA0hV3fjWQOJg1v7qk2FPbctkrlSfbFQEoPCA8ruOG6gSJ-e6ZmNtImgp9E0sAc1iLZP4_3BZ81QH_PBggvVtHBObMjci34PKeX8nqZkuSKSl3gUreSzwvbys_6lKz8nu3RLXm_IXZa1laN7IdJZdo9IxYtUFuSAoBOz5OHoGPgo1n1WTjnFr7lY3L8iJBSwZZlIjyWgE0hja9FWSsUyEXOetO2m8GZXuR_oL5-2NG8P6E6udIpq6o08p11VsM4czyU7RWpKGYpj3K5GSELQyoA8w9eMNe9k5VAvLU-nvx8JQ9ZboJ8iS-tenoU4p6VUnL-S-nw2LSyq6mrr4n-Q1CdqmHRQGPPglHVIIHY5RVNIR0XMfZrlKdaFTXhXJ1frpxukxwnJAk5Oug1pjTD6kS8v-3dOkmHVB7nYsp87Txezq8pJJ1-XlgP59cmeg38b5prrFvAt8hWjUqJL8sh2bhmQyInDVcmlHoUrlDUxZ8FUUp83vGCm44lEj747XtzaK823kBMog9yMp2q6Ps5Eni8Fpuck3WZJjeIXJH3NusONVrLFaU_TIClLimuIykHbGZfGsJgtRHvqvDXbFzfAC2UhBqJ-Vs0MAPiBbH9Q1sKywc9_iz7ZGHJ5N_54VahJdIyZ6AAl7ySoBHtR-heg02Q_Rszm0zOMrCbw_79uGQ6ngHeA7C8HJWZerxQAFaxHKz9tdd-QIklC1maXpCKZLJe_WKxUfbl5H9KRfzIm-mtCBJHITiWLzZCIvQn6yaa1xiGdjQo6E0R1tbA8hY-iu3wCW8kBEViKQZ981mFeKmfA35voetsiAhySbcNA-mErheX8k4XKROM6Vo2GF9sdrhtv_f0cwBB5oxaNpTfYfmTDson1HV9B2yUPn2YG79iap4wwLCsD86RlvoliNqG4snJOixOL23ukxETSLx2t-wLel37FRKwlCt5M0jYgb97NJmPQzhDTxZq2GuWVwrxizH_Xcm6-meK3Ibpnii4dHxqbdmIdzqNk3byhE2PSvnUEAz64Ua-mpz6b1F9msZI5YSgrI0OeenUG0OGt0ZFjGdJEV9gTvgtdN98MP2yRhFSJgOghjiAyZIF__V4vrpUG26fEUGuhRYK4Tbz_Yj3yNOfHM-EFxx4CAQ",
+   "tag":"t0DH47gDrrecdoAFT8T-Bw"
 }
 ```

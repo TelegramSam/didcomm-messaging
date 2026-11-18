@@ -1,7 +1,7 @@
-DIDComm Messaging v2.x Editor's Draft
+DIDComm Messaging v3 Editor's Draft
 ==================
 
-**Specification Status:** DIF Ratified Specification
+**Specification Status:** Editor's Draft (work in progress)
 
 **Latest Stable version:**
   [identity.foundation/didcomm-messaging/spec/v2.1](https://identity.foundation/didcomm-messaging/spec/v2.1)
