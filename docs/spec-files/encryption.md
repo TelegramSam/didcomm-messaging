@@ -145,7 +145,7 @@ A plaintext message that contains a `skid` header but was not received inside an
    * anoncrypt: verify that the unprotected header is empty and that `rcpt` matches the recipient `kid` values, then unwrap the CEK with a key the recipient holds and decrypt;
    * authcrypt: perform steps 1&ndash;6 of [Authcrypt Verification](#authcrypt-verification), in that order (*ordered*: the countersignature is verified before any decryption);
    * signed: decode the payload as in step 5, then perform [Message Signing &gt; Verification](#verification), which uses the `from` header of the payload. The signature is verified before the payload is used for anything else.
-5. Decode the contents with the rules of [Encoding](#encoding). Their layer MUST be the one determined in step 3. Repeat from step 3 until a plaintext message is reached.
+5. Decode the contents with the rules of [Encoding](#encoding). Their layer MUST be the one determined in step 3. <span class="req" id="req-unpack-cty-typ"></span>When the contents are an envelope, its `typ` header MUST equal the outer envelope's `content type` header (compared as in [IANA Media Types](#iana-media-types)); both are authoritative, and a recipient MUST reject a message in which they differ. Repeat from step 3 until a plaintext message is reached.
 6. *Ordered, after all layers are opened.* Validate the plaintext message against [Plaintext Message Structure](#plaintext-message-structure) and the [Plaintext Data Model](#plaintext-data-model); then perform step 7 of [Authcrypt Verification](#authcrypt-verification) and the checks of [Message Layer Addressing Consistency](#message-layer-addressing-consistency); then verify `from_prior`, if present (see [DID Rotation](#did-rotation)).
 7. Apply the recipient rule for `expires_time` (see [Message Headers](#message-headers)).
 
@@ -153,7 +153,7 @@ This specification does not standardize the reason reported for a rejection; whe
 
 #### Curves and Content Encryption Algorithms
 
-For the keys involved in key agreement (the recipient keys and the ephemeral sender keys), the first three elliptic curves in this table MUST be supported, and P-521 is optional.
+For the keys involved in key agreement (the recipient keys and the ephemeral sender keys), the first three elliptic curves in this table MUST be supported, and P-521 is optional. P-521 is used only for key agreement; no signature algorithm is defined for it (see [Algorithms](#algorithms)).
 
 | Curve  | COSE `crv` | Description                                                  |
 | ------ | ---------- | ------------------------------------------------------------ |
@@ -162,11 +162,11 @@ For the keys involved in key agreement (the recipient keys and the ephemeral sen
 | P-256  | 1 | NIST defined P-256 elliptic curve - deprecated in favor of P-384. Key type EC2 (`kty` 2). |
 | P-521  | 3 | NIST defined P-521 elliptic curve. Optional. Key type EC2 (`kty` 2). |
 
-Ephemeral EC2 keys MUST include the y-coordinate as a byte string (point compression is not used).
+Ephemeral EC2 keys MUST include the y-coordinate as a byte string (point compression is not used). <span class="req" id="req-enc-epk"></span>An ephemeral key MUST contain only the key type (label `1`), the curve (label `-1`), the x-coordinate (label `-2`) and, for EC2 keys, the y-coordinate (label `-3`); each coordinate MUST be a byte string of exactly the length of the curve's field elements (32 bytes for X25519 and P-256, 48 for P-384, 66 for P-521). A recipient MUST reject an ephemeral key that has other labels or coordinates of another length.
 
 The keys used to sign authcrypt messages are listed in [Message Signing](#algorithms).
 
-To prevent invalid curve and weak point attacks, implementations that decrypt messages from a NIST curve MUST verify that the received ephemeral public key is on the curve in question. This check may already be done by some COSE libraries, but developers should not assume this is the case. See [this explanation](http://blog.intothesymmetry.com/2017/03/critical-vulnerability-in-json-web.html) of the risk, and [this practical guide](https://neilmadden.blog/2017/05/17/so-how-do-you-validate-nist-ecdh-public-keys/) for how to perform the verification correctly. 
+To prevent invalid curve and weak point attacks, implementations that decrypt messages from a NIST curve MUST verify that the received ephemeral public key is on the curve in question. This check may already be done by some COSE libraries, but developers should not assume this is the case. See [this explanation](http://blog.intothesymmetry.com/2017/03/critical-vulnerability-in-json-web.html) of the risk, and [this practical guide](https://neilmadden.blog/2017/05/17/so-how-do-you-validate-nist-ecdh-public-keys/) for how to perform the verification correctly. <span class="req" id="req-enc-x25519-zero"></span>Implementations that decrypt messages using X25519 MUST reject a message whose shared secret is all zeros, which results from a low-order ephemeral public key ([RFC 7748, Section 6.1](https://www.rfc-editor.org/rfc/rfc7748#section-6.1)).
 
 | Algorithm | COSE `alg` | Description | Requirements |
 | --------- | ---------- | ----------- | ------------ |

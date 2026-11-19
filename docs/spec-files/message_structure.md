@@ -10,7 +10,7 @@ All DIDComm messages, at every layer, are encoded in [CBOR](https://www.rfc-edit
 
 ### Encoding
 
-Every DIDComm message MUST be encoded as deterministic CBOR according to the following rules. These rules apply recursively to every CBOR data item in a message: the plaintext message, every COSE structure, every COSE header map (including the contents of protected header byte strings), every COSE_Key, and every CBOR data item carried inside a byte string (such as the payload of a COSE structure).
+Every DIDComm message MUST be encoded as deterministic CBOR according to the following rules. These rules apply recursively to every CBOR data item in a message: the plaintext message, every COSE structure, every COSE header map (including the contents of protected header byte strings), every COSE_Key, and the CBOR data items carried inside byte strings that are listed below.
 
 1. **Definite lengths.** Byte strings, text strings, arrays, and maps MUST be encoded with definite lengths.
 2. **Preferred serialization.** Every integer, length, and tag number MUST be encoded in its shortest form, as described in [RFC 8949, Section 4.1](https://www.rfc-editor.org/rfc/rfc8949#section-4.1).
@@ -19,8 +19,11 @@ Every DIDComm message MUST be encoded as deterministic CBOR according to the fol
 5. **Numeric reduction.** A floating point value with no fractional part, within the range -2<sup>63</sup> to 2<sup>64</sup>-1, MUST be encoded as an integer. Negative zero MUST be encoded as the integer `0`. Every NaN MUST be encoded as the half-precision quiet NaN (`0xf97e00`). Other floating point values MUST be encoded in the shortest of half, single, or double precision that represents the value exactly.
 6. **Simple values.** The only simple values permitted are `false`, `true`, and `null`. In particular, `undefined` MUST NOT be used.
 7. **Unicode normalization.** Every text string MUST be in [Unicode Normalization Form C](https://www.unicode.org/reports/tr15/) (NFC).
+8. <span class="req" id="req-enc-int-range"></span>**Integer range.** Integers MUST be within the range -2<sup>63</sup> to 2<sup>64</sup>-1. CBOR can also encode integers from -2<sup>64</sup> to -2<sup>63</sup>-1; these MUST NOT be used.
 
-A recipient MUST validate every CBOR data item it decodes against these rules, including data items carried inside byte strings, and MUST reject a message containing any data item that does not conform.
+<span class="req" id="req-enc-nested"></span>The byte strings whose contents are CBOR data items subject to these rules are: the protected header of every COSE structure (including recipient and countersignature protected headers), the payload of a COSE_Sign1, the decrypted plaintext of a COSE_Encrypt, and the `from_prior` CWT together with its protected header and payload. Other byte strings, such as attachment data and byte values in a message `body`, are opaque: they are not decoded as part of the message, even when they contain a DIDComm message. In particular, a mediator does not decode the message attached to a `forward`; the next party validates it when it unpacks it.
+
+A recipient MUST validate every CBOR data item it decodes against these rules, including the contents of the byte strings listed above, and MUST reject a message containing any data item that does not conform.
 
 These rules produce exactly one valid encoding of each data model value. This prevents ambiguous messages that different implementations could interpret differently (for example, a plaintext message containing two `from` keys), and allows any party to reproduce the exact bytes of a value, as required for [attachment](#attachments) hashes and signatures.
 
@@ -81,7 +84,7 @@ In the aggregate, complex combinations of envelopes may occur across a route. Ho
 
 By design, anoncrypt and all combinations that use anoncrypt in their outermost layer share an identical IANA media type, because only the recipient should care about the difference. Authcrypt has its own media type, because its sender is visible to observers regardless of the media type.
 
-IANA types for DIDComm messages MAY omit the `application/` prefix; the recipient MUST treat media types not containing `/` as having the `application/` prefix present. <span class="req" id="req-mt-compare"></span>This applies wherever a DIDComm media type appears: the transport's media type, the `typ` header, and the `content type` header. Media types MUST be compared case-insensitively, after adding an omitted `application/` prefix.
+IANA types for DIDComm messages MAY omit the `application/` prefix; the recipient MUST treat media types not containing `/` as having the `application/` prefix present. <span class="req" id="req-mt-compare"></span>This applies wherever a DIDComm media type appears: the transport's media type, the `typ` header, and the `content type` header. Media types MUST be compared case-insensitively, after adding an omitted `application/` prefix. <span class="req" id="req-mt-canonical"></span>A sender MUST write the `typ` and `content type` headers in their full, lowercase form (for example, `application/didcomm-encrypted+cbor`), so that each envelope has a single encoding; the tolerance above is for recipients.
 
 ### DIDComm Plaintext Messages
 
@@ -197,7 +200,7 @@ Headers in DIDComm Messaging are intended to be extensible in much the same way 
 
 - `expires_time` - OPTIONAL. Message Expires Time. This attribute is used for the sender to express when they will consider the message to be expired, expressed in UTC Epoch Seconds (seconds since 1970-01-01T00:00:00Z) as an integer. By default, the meaning of "expired" is that the sender will abort the protocol if it doesn't get a response by this time. However, protocols can nuance this in their formal spec. For example, an online auction protocol might specify that timed out bids must be ignored instead of triggering a cancellation of the whole auction. When omitted from any given message, the message is considered to have no expiration by the sender.
 
-    A recipient SHOULD reject a message whose `expires_time` has passed, allowing for clock skew between sender and recipient (a tolerance of a few minutes is suggested). When it rejects an expired message and can reach the sender, the recipient SHOULD send a [problem report](#problem-reports). Expiry is not a security mechanism: it does not protect against replay, and a recipient that accepts an expired message does not weaken any guarantee of this specification.
+    <span class="req" id="req-expiry"></span>A recipient SHOULD reject a message that has expired: one where the current time is later than `expires_time` plus a tolerance for clock skew between sender and recipient. The tolerance is chosen by the recipient; 300 seconds is a reasonable value. When it rejects an expired message and the message has a `from` header, the recipient SHOULD send a [problem report](#problem-reports) to that DID with the code `e.m.req.time`. A [mediator](#routing-protocol-20) SHOULD drop an expired `forward` message and MUST NOT send a problem report about it, since mediators only send messages toward the recipient. Expiry is not a security mechanism: it does not protect against replay, and a recipient that accepts an expired message does not weaken any guarantee of this specification.
 
 - `body` - OPTIONAL. The body attribute contains all the data and structure that are uniquely defined for the schema associated with the type attribute. If present, it MUST be a map.
 
@@ -226,7 +229,7 @@ When messages are combined into layers as shown above in the Media Types table, 
 
 - The `skid` attribute in the plaintext message MUST be identical to the signer's `kid` in the authcrypt layer, and the `from` attribute MUST be the DID of that `kid`.
 - A plaintext message containing a `skid` attribute MUST have been received inside an authcrypt layer.
-- When a plaintext message received inside an encrypted layer has a `to` attribute, it MUST contain the DID of the recipient: the DID whose document lists the recipient `kid`, used to decrypt that layer, in its `keyAgreement` section.
+- <span class="req" id="req-to-recipient"></span>When a plaintext message received inside an encrypted layer has a `to` attribute, it MUST contain the DID of the recipient: the DID part of the recipient `kid` used to decrypt that layer (the `kid` without its fragment). When comparing, only the DID part of each `to` entry is used; a path or query in an entry is ignored.
 - The `from` attribute in the plaintext message MUST be present in a signed message, and MUST be the DID of the signer's `kid`.
 
 When one of these checks fails, the result MUST be an error so clients know that the trust choices in the message packaging are inconsistent.

@@ -42,7 +42,6 @@ The only message in this protocol is the `forward` message. A simple and common 
 {
     "type": "https://didcomm.org/routing/2.0/forward",
     "id": "abc123xyz456",
-    "to": ["did:example:mediator"],
     "expires_time": 1516385931,
     "body":{
         "next": "did:foo:1234abcd"
@@ -59,11 +58,13 @@ The only message in this protocol is the `forward` message. A simple and common 
 ```
 
 - `next` - REQUIRED. The identifier of the party to send the attached message to: a DID, or a DID URL identifying a key (see [Sender Process to Enable Forwarding](#sender-process-to-enable-forwarding)).
+
+<span class="req" id="req-forward-to"></span>A `forward` message SHOULD NOT contain a `to` header, since `next` already identifies where the message goes. When it does contain one, the rules for `to` in [Message Headers](#message-headers) apply as for any other message.
 - `attachments` - REQUIRED. The DIDComm message(s) to send to the party indicated in the `next` body attribute, each carried as a byte string in the `bytes` member of the attachment `data`, with `media_type` set to its media type. This content should be encrypted for the next recipient.
 
 When the internal message expires, it's a good idea to also include an expiration for forward requests. Include the `expires_time` header with the appropriate value.
 
-The value of the `next` field is typically a DID. However, it may also be a key, for the last hop of a route. The `routingKeys` array in the `serviceEndpoint` portion of a DID doc allow a party to list keys that should receive inbound communication, with encryption multiplexed so any of the keys can decrypt. This supports a use case where Alice wants to process messages on any of several devices that she owns.
+The value of the `next` field is typically a DID. However, it may also be a key, when the next hop is a routing key given as a DID URL. The `routingKeys` array in the `serviceEndpoint` portion of a DID doc allow a party to list keys that should receive inbound communication, with encryption multiplexed so any of the keys can decrypt. This supports a use case where Alice wants to process messages on any of several devices that she owns.
 
 The attachment(s) in the `attachments` field are able to use the full power of DIDComm attachments, including features like instructing the receiver to download the payload content from a CDN.
 
@@ -73,7 +74,7 @@ Normally, the payload attached to the `forward` message received by the mediator
 
 ![re-wrapped sequence](../collateral/routing-roles-2.png)
 
-Rewrapping mode is invisible to senders, but mediators need to know about it, since they change their behavior as a result. Receivers also need to know about it, because it causes them to receive a double-packaged message instead of a singly-packaged one. The outer envelope is a `forward` message where `to` is the receiver itself.
+Rewrapping mode is invisible to senders, but mediators need to know about it, since they change their behavior as a result. Receivers also need to know about it, because it causes them to receive a double-packaged message instead of a singly-packaged one. The outer envelope is a `forward` message whose `next` is the receiver itself.
 
 Why is such indirection useful?
 
@@ -89,7 +90,7 @@ These last two characteristics could provide the foundation of mixnet features f
 1. Construct a plaintext message, M.
 2. If appropriate, sign M.
 3. Encrypt M for each party that is an intended recipient. Each recipient may have several keys, corresponding to several devices, possibly on different curves; this produces a single message, N, for each recipient &mdash; and N is decryptable on any device the recipient is using. If Alice is sending to Bob and Carol, this step produces N<sub>Bob</sub> and N<sub>Carol</sub>, which have identical plaintext but different encrypted embodiments.
-4. Perform a wrapping process that loops *in reverse order* over all items in the `routingKeys` array of the [service endpoint](#service-endpoint) for the DID document that corresponds to the intended recipient of N. For each item X in that array, *beginning at the end of the array and working to its beginning*, Sender creates a new plaintext `forward` message, attaches the current N, and anoncrypts it for X. <span class="req" id="req-route-next"></span>The `next` of each `forward` MUST name the party that can open the attached message: in the first `forward` created (for the last item of `routingKeys`), `next` MUST be the DID of the intended recipient; in each later one, `next` MUST be the routing key that the previous `forward` was encrypted for. The output is a new encrypted message, N', that is treated as N in the next round of wrapping.
+4. Perform a wrapping process that loops *in reverse order* over all items in the `routingKeys` array of the [service endpoint](#service-endpoint) for the DID document that corresponds to the intended recipient of N. For each item X in that array, *beginning at the end of the array and working to its beginning*, Sender creates a new plaintext `forward` message, attaches the current N, and anoncrypts it for X. <span class="req" id="req-route-next"></span>The `next` of each `forward` MUST name the party that can open the attached message: in the first `forward` created (for the last item of `routingKeys`), `next` MUST be the DID of the intended recipient; in each later one, `next` MUST be the `routingKeys` entry, exactly as written, that the previous `forward` was encrypted for. The output is a new encrypted message, N', that is treated as N in the next round of wrapping.
 5. Transmit the fully wrapped version of N to the `uri` given in the associated `serviceEndpoint` of the recipient's DID document.
 
 The party that receives it will have the ability to decrypt. The output of decryption will be a `forward` message that indicates the next hop from `routingKeys` in the `next` attribute of its `body`. It will also have an encrypted attachment. This attachment is forwarded to the next hop. This unwrapping and forwarding is repeated until the message reaches its final destination.
@@ -107,9 +108,11 @@ _Prior to using a Mediator, it is the recipient's responsibility to coordinate w
 
 1. Receive 'forward' message.
 2. Retrieve service endpoint pre-configured by recipient (`next` attribute).
-3. Transmit `payload` message to service endpoint in the manner specified in the [transports] section.
+3. Transmit the attached message to service endpoint in the manner specified in the [transports] section.
 
-The recipient (`next` attribute of 'forward' message) may have pre-configured additional routing keys with the mediator that were not present in the DID Document and therefore unknown to the original sender. If this is the case, the mediator should wrap the attached `payload` message into an additional Forward message once per routing key, in the same way as a sender (step 4 of [Sender Process to Enable Forwarding](#sender-process-to-enable-forwarding)): the first `forward` it creates has the received `next` as its `next`, and each later one has the routing key the previous one was encrypted for. This step is performed between (2) and (3).
+The recipient (`next` attribute of 'forward' message) may have pre-configured additional routing keys with the mediator that were not present in the DID Document and therefore unknown to the original sender. If this is the case, the mediator should wrap the attached message into an additional Forward message once per routing key, in the same way as a sender (step 4 of [Sender Process to Enable Forwarding](#sender-process-to-enable-forwarding)): the first `forward` it creates has the received `next` as its `next`, and each later one has the routing key the previous one was encrypted for. This step is performed between (2) and (3).
+
+A mediator that receives an expired `forward` message (see `expires_time` in [Message Headers](#message-headers)) SHOULD drop it, and MUST NOT send a problem report about it.
 
 #### DID Document Keys
 
@@ -178,7 +181,7 @@ These identify a *profile* of DIDComm Messaging that the endpoint supports.
 If `accept` is not specified, the sender uses its preferred choice for sending a message to the endpoint.
 Please see [Negotiating Compatibility](#negotiating-compatibility) for details.
 
-`routingKeys` - OPTIONAL. An ordered array of strings referencing keys to be used when preparing the message for transmission as specified in [Sender Process to Enable Forwarding](#sender-process-to-enable-forwarding), above. 
+`routingKeys` - OPTIONAL. An ordered array of strings identifying the keys to be used when preparing the message for transmission as specified in [Sender Process to Enable Forwarding](#sender-process-to-enable-forwarding), above. <span class="req" id="req-routing-key-entry"></span>Each entry MUST be either a DID URL that identifies a key, or a DID. A DID stands for all of the `keyAgreement` keys in its DID document: the `forward` for that entry is encrypted for all of them, in a single envelope, and the `next` that refers to that entry is the DID.
 
 #### Failover
 
@@ -186,7 +189,7 @@ If the transmission of a message fails, the sender SHOULD try another endpoint o
 
 #### Using a DID as an endpoint
 
-In addition to the sorts of URIs familiar to all web developers, it is possible to use a DID as the `uri` value in a `serviceEndpoint`. This is useful when a recipient sits behind a mediator, because it allows the mediator to rotate its keys or update its own service endpoints without disrupting communication between sender and recipient. In such cases, the DID (which belongs to the mediator) is resolved. Inside the resulting DID document, a `serviceEndpoint` with type `DIDCommMessaging` MUST exist. The `keyAgreement` keys of the mediator are implicitly prepended to the `routingKeys` section from the message recipient's DID Document as per the process in [Sender Process to Enable Forwarding](#sender-process-to-enable-forwarding).
+In addition to the sorts of URIs familiar to all web developers, it is possible to use a DID as the `uri` value in a `serviceEndpoint`. This is useful when a recipient sits behind a mediator, because it allows the mediator to rotate its keys or update its own service endpoints without disrupting communication between sender and recipient. In such cases, the DID (which belongs to the mediator) is resolved. Inside the resulting DID document, a `serviceEndpoint` with type `DIDCommMessaging` MUST exist. The mediator's DID is implicitly prepended to the `routingKeys` section from the message recipient's DID Document, as an entry that stands for all of the mediator's `keyAgreement` keys, as per the process in [Sender Process to Enable Forwarding](#sender-process-to-enable-forwarding).
 
 A DID representing a mediator SHOULD NOT use alternative endpoints in its own DID Document to avoid recursive endpoint resolution. Using only the URIs described in [Transports](#transports) will prevent such recursion.
 

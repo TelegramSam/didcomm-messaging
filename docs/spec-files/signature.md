@@ -19,7 +19,7 @@ Implementations MUST be able to verify all of the following algorithms and MUST 
 | ES256     | -7 | Elliptic curve digital signature with NIST p-256 curve and SHA-256 (deprecated in favor of ES384) |
 | ES256K    | -47 | Elliptic curve digital signature with Secp256k1 keys and SHA-256, as defined in [RFC 8812](https://www.rfc-editor.org/rfc/rfc8812) |
 
-<span class="req" id="req-sig-alg-curve"></span>The algorithm MUST match the curve of the signing key: EdDSA with Ed25519, ES384 with P-384, ES256 with P-256, and ES256K with secp256k1. ECDSA signatures are encoded as the fixed-length concatenation of `r` and `s`, as defined in [RFC 9053, Section 2.1](https://www.rfc-editor.org/rfc/rfc9053#section-2.1).
+<span class="req" id="req-sig-alg-curve"></span>The algorithm MUST match the curve of the signing key: EdDSA with Ed25519, ES384 with P-384, ES256 with P-256, and ES256K with secp256k1. <span class="req" id="req-sig-curves"></span>No signature algorithm is defined for P-521, which is used only for key agreement: a key in the `authentication` section that is used with DIDComm MUST be on one of the curves above, and a recipient MUST reject a signature by a key on any other curve. ECDSA signatures are encoded as the fixed-length concatenation of `r` and `s`, as defined in [RFC 9053, Section 2.1](https://www.rfc-editor.org/rfc/rfc9053#section-2.1).
 
 #### Construction
 
@@ -81,7 +81,7 @@ The `from_prior` attribute MUST be included in messages sent until the party rot
 The CWT used in the `from_prior` header is a tagged COSE_Sign1 structure, encoded according to [Encoding](#encoding):
 
 * The protected header MUST contain the algorithm (label `1`), the key identifier (label `4`, the UTF-8 encoding of a DID URL of a key in the `authentication` section of the prior DID's document), and the media type (label `16`, `typ`) `application/cwt`.
-* The payload is a CWT claims set, a map with integer keys as defined in [RFC 8392](https://www.rfc-editor.org/rfc/rfc8392#section-3), containing `iss` (label `1`, the prior DID), `sub` (label `2`, the new DID), and `iat` (label `6`). The Issued At (`iat`) claim MUST be the time of the DID rotation, not of the message being sent.
+* The payload is a CWT claims set, a map with integer keys as defined in [RFC 8392](https://www.rfc-editor.org/rfc/rfc8392#section-3), containing `iss` (label `1`, the prior DID), `sub` (label `2`, the new DID), and `iat` (label `6`). The Issued At (`iat`) claim MUST be the time of the DID rotation, not of the message being sent. <span class="req" id="req-cwt-iat"></span>`iat` is REQUIRED and MUST be an integer (UTC Epoch Seconds). A recipient does not compare it with its clock, since a rotation may have happened long before the message is received. Other claims MAY be present and are ignored.
 
 ```text
 18([

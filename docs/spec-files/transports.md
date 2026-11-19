@@ -51,7 +51,7 @@ In response to a `max_receive_bytes` request, a Discover Features _disclose_ mes
             {
                 "feature-type": "constraint",
                 "id": "max_receive_bytes",
-                "max_receive_bytes": "65536"
+                "max_receive_bytes": 65536
             }
         ]
     }
