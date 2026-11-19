@@ -52,7 +52,7 @@ The JSON view of a plaintext message is produced as follows:
 
 A plaintext message is constructed from its JSON view by reversing these rules:
 
-* A JSON number whose value is an integer, within the range -2<sup>63</sup> to 2<sup>64</sup>-1, becomes an integer, however it is written (`1`, `1.0`, and `1e0` all become the integer `1`); any other JSON number becomes a floating point value. Because of [numeric reduction](#encoding), this gives the same encoding as converting every number to a floating point value first.
+* A JSON number whose value is an integer, within the range -2<sup>63</sup> to 2<sup>64</sup>-1, becomes an integer, however it is written (`1`, `1.0`, and `1e0` all become the integer `1`). Such numbers MUST be converted exactly; in particular, an integer above 2<sup>53</sup> MUST NOT pass through a double precision floating point value. A JSON number whose value is an integer outside that range MUST be rejected, since the [Plaintext Data Model](#plaintext-data-model) does not allow it. Any other JSON number becomes a floating point value.
 * JSON strings MUST be converted to NFC.
 * A JSON object with duplicate member names MUST be rejected.
 * A JSON object whose only member is `$bytes` becomes a byte string, as does the value of a byte field.
@@ -81,7 +81,7 @@ In the aggregate, complex combinations of envelopes may occur across a route. Ho
 
 By design, anoncrypt and all combinations that use anoncrypt in their outermost layer share an identical IANA media type, because only the recipient should care about the difference. Authcrypt has its own media type, because its sender is visible to observers regardless of the media type.
 
-IANA types for DIDComm messages MAY omit the `application/` prefix; the recipient MUST treat media types not containing `/` as having the `application/` prefix present.
+IANA types for DIDComm messages MAY omit the `application/` prefix; the recipient MUST treat media types not containing `/` as having the `application/` prefix present. <span class="req" id="req-mt-compare"></span>This applies wherever a DIDComm media type appears: the transport's media type, the `typ` header, and the `content type` header. Media types MUST be compared case-insensitively, after adding an omitted `application/` prefix.
 
 ### DIDComm Plaintext Messages
 
