@@ -20,15 +20,13 @@ It is also possible to proactively disclose features; in this case a requester r
 
 #### States
 
-This is a classic two-step request~response interaction, so it uses the predefined state machines for any `requester` and `responder`:
-
-![state machines](../collateral/routing-state-machines.png)]
+This is a classic two-step request~response interaction. The `requester` moves from *start* to *query-sent* when it sends `queries`, and to *done* when it receives `disclose` (or gives up). The `responder` moves from *start* to *done* when it receives `queries` and sends `disclose`. A proactive `disclose`, sent without a query, moves the receiving `requester` directly from *start* to *done*.
 
 #### Messages
 
-###### `query` Message Type
+###### `queries` Message Type
 
-A `discover-features/query` message looks like this:
+A `discover-features/queries` message looks like this:
 
 ```json
 {
@@ -60,6 +58,7 @@ A `discover-features/disclose` message looks like this:
 ```json
 {
     "type": "https://didcomm.org/discover-features/2.0/disclose",
+    "id": "a2b7f45e-1c3d-4e8f-9a0b-6c5d4e3f2a1b",
     "thid": "yWd8wfYzhmuXX3hmLNaV5bVbAjbWaU",
     "body":{
         "disclosures": [
@@ -88,8 +87,9 @@ Disclosures do not have to contain exhaustive detail. For example, the following
 ```json
 {
   "type": "https://didcomm.org/discover-features/2.0/disclose",
+  "id": "5d7c9e1a-2b4f-4a6c-8e0d-1f3a5b7c9d2e",
   "thid": "yWd8wfYzhmuXX3hmLNaV5bVbAjbWaU",
-    "body": {
+  "body": {
         "disclosures": [
             {"feature-type": "protocol", "id": "https://didcomm.org/tictactoe/1.0"}
         ]

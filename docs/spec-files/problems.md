@@ -27,7 +27,9 @@ To facilitate this, any innermost DIDComm plaintext message MAY use the `please_
 For example, suppose Alice is running a rich chat protocol, has previously sent two messages with IDs `abc` and `def`, and now wants to send a new message with ID `xyz`, plus request an acknowledgement of the old ones. Her new message might include this header:
 
 ```json
-"please_ack": ["abc", "def"]
+{
+  "please_ack": ["abc", "def"]
+}
 ```
 
 There is no need to include the empty string (or `xyz`) in this array, since any response that honors this request is an implicit ACK of `xyz`.
@@ -35,7 +37,9 @@ There is no need to include the empty string (or `xyz`) in this array, since any
 The appropriate response to an ACK request for the *current* message is the next natural message in the protocol, with an `ack` header added. The appropriate response to an ACK request for an *old* message ID is whatever response it triggered, if any &ndash; with an `ack` header added. Thus, if Bob had already sent message `ghi` after receiving Alice's `abc` and `def`, he could resend `ghi` with the following `ack` header:
 
 ```json
-"ack": ["abc", "def", "xyz"]
+{
+  "ack": ["abc", "def", "xyz"]
+}
 ```
 
 This allows agents to collaborate to recover from a response that was emitted but lost. Future extensions may define additional values (e.g., to implement read receipts, or to request an ACK if no other response is forthcoming after a modest delay).
@@ -165,9 +169,10 @@ To troubleshoot routing issues, DIDComm offers a header, `trace`. Any party that
 ```json
 {
   "type": "https://didcomm.org/trace/2.0/trace_report",
-  "pthid": "98fd8d72-80f6-4419-abc2-c65ea39d0f38.1",
+  "id": "4f1c7a2e-9b3d-4e6a-8c5f-0d2b7e9a1c3f",
+  "pthid": "98fd8d72-80f6-4419-abc2-c65ea39d0f38",
   "handler": "did:example:1234abcd#3",
-  "traced_type": "https://didcomm.org/routing/2.0/forward",
+  "traced_type": "https://didcomm.org/routing/2.0/forward"
 }
 ```
 

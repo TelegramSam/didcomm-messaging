@@ -2,7 +2,7 @@
 
 ### Message Encryption
 
-DIDComm Messages are encrypted with the keys of a single DID. A message being sent to multiple DIDs MUST be encrypted for each DID independently. If a single DID has multiple key types, the keys of each type must be used in a separate encryption of the message. 
+DIDComm Messages are encrypted with the keys of a single DID. A message being sent to multiple DIDs MUST be encrypted for each DID independently. <span class="req" id="req-enc-mixed-curves"></span>The recipient keys of one encrypted message MAY be on different curves: each COSE_recipient carries its own ephemeral key on the curve of its recipient key (see [COSE_Encrypt Construction](#cose_encrypt-construction)), so a single encryption can reach every key of a DID. A sender encrypting to a DID SHOULD include every `keyAgreement` key of that DID whose curve it supports, and MAY omit keys on curves it does not support.
 
 DIDComm supports two types of message encryption: Authenticated Sender Encryption ("authcrypt") and Anonymous Sender Encryption ("anoncrypt"). Both forms are encrypted to the recipient DID. Only authcrypt provides direct assurances of who the sender is. Each encrypted message MUST use either authcrypt or anoncrypt.
 
@@ -55,23 +55,25 @@ The **body protected header** MUST contain:
 | `1` | alg | The content encryption algorithm (see [Curves and Content Encryption Algorithms](#curves-and-content-encryption-algorithms)). |
 | `5` | IV | The nonce for the content encryption algorithm. |
 | `16` | typ | `application/didcomm-encrypted+cbor` for anoncrypt; `application/didcomm-authcrypt+cbor` for authcrypt. |
-| `"rcpt"` | recipient binding | The SHA-256 hash of the recipient key identifiers: the `kid` values of all recipients, as UTF-8 byte strings, sorted in bytewise lexicographic order and joined with a `.` (`0x2E`) byte. |
+| `"rcpt"` | recipient binding | The recipient binding hash, computed as described below. |
 
-When the plaintext is itself an envelope (anoncrypt(sign(plaintext)) or anoncrypt(authcrypt(plaintext))), the body protected header MUST also contain the `content type` parameter (label `3`), set to the media type of the inner envelope.
+<span class="req" id="req-enc-rcpt"></span>The value of `rcpt` MUST be the SHA-256 hash of the recipient key identifiers: the `kid` values of all recipients, as UTF-8 byte strings, sorted in bytewise lexicographic order and joined with a `.` (`0x2E`) byte.
+
+<span class="req" id="req-enc-cty"></span>When the plaintext is itself an envelope (anoncrypt(sign(plaintext)) or anoncrypt(authcrypt(plaintext))), the body protected header MUST also contain the `content type` parameter (label `3`), set to the media type of the inner envelope. When the plaintext is a plaintext message, the `content type` parameter MUST NOT be present.
 
 Authcrypt messages MUST also contain, in the body protected header, the CEK commitment described in [Authcrypt Construction](#authcrypt-construction).
 
 The IV is carried in the protected header, rather than the unprotected header, so that it is covered by the authcrypt signature. The body unprotected header MUST be empty for anoncrypt, and MUST contain only the countersignature for authcrypt.
 
-The **ciphertext** is produced by encrypting the plaintext with a randomly generated content encryption key (CEK) and the IV, using the `Enc_structure` of [RFC 9052, Section 5.3](https://www.rfc-editor.org/rfc/rfc9052#section-5.3) with context `"Encrypt"` and an empty external AAD.
+<span class="req" id="req-enc-ciphertext"></span>The **ciphertext** MUST be produced by encrypting the plaintext with a randomly generated content encryption key (CEK) and the IV, using the `Enc_structure` of [RFC 9052, Section 5.3](https://www.rfc-editor.org/rfc/rfc9052#section-5.3) with context `"Encrypt"` and an empty external AAD.
 
-The **recipients** array contains one COSE_recipient for each recipient key. Each COSE_recipient:
+The **recipients** array MUST contain one COSE_recipient for each recipient key. Each COSE_recipient:
 
-* has a protected header containing only the algorithm (label `1`), `-31` (`ECDH-ES + A256KW`);
-* has an unprotected header containing the ephemeral key (label `-1`, a COSE_Key) and the recipient key identifier (label `4`, `kid`). The `kid` is a byte string containing the UTF-8 encoding of a DID URL that identifies a verification method in the `keyAgreement` section of the recipient's DID document;
-* contains the CEK wrapped with A256KW, using a key encryption key derived with HKDF-SHA-256 from the ECDH shared secret, as specified in [RFC 9053, Section 6.4](https://www.rfc-editor.org/rfc/rfc9053#section-6.4). The `COSE_KDF_Context` has `AlgorithmID` `-5` (A256KW), `nil` PartyU and PartyV information, and `SuppPubInfo` containing a `keyDataLength` of `256` and the COSE_recipient protected header. No salt is used.
+* <span class="req" id="req-enc-recipient-protected"></span>MUST have a protected header containing only the algorithm (label `1`), `-31` (`ECDH-ES + A256KW`);
+* <span class="req" id="req-enc-recipient-unprotected"></span>MUST have an unprotected header containing only the ephemeral key (label `-1`, a COSE_Key) and the recipient key identifier (label `4`, `kid`). The `kid` MUST be a byte string containing the UTF-8 encoding of a DID URL that identifies a verification method in the `keyAgreement` section of the recipient's DID document;
+* <span class="req" id="req-enc-kek"></span>MUST contain the CEK wrapped with A256KW, using a key encryption key derived with HKDF-SHA-256 from the ECDH shared secret, as specified in [RFC 9053, Section 6.4](https://www.rfc-editor.org/rfc/rfc9053#section-6.4). The `COSE_KDF_Context` MUST have `AlgorithmID` `-5` (A256KW), `nil` PartyU and PartyV information, and `SuppPubInfo` containing a `keyDataLength` of `256` and the COSE_recipient protected header. No salt is used.
 
-A fresh ephemeral key MUST be generated for each recipient. It MUST be on the same curve as the recipient key.
+A fresh ephemeral key MUST be generated for each recipient. It MUST be on the same curve as the recipient key. Recipients in one COSE_Encrypt MAY use different curves.
 
 Recipients MUST verify that `rcpt` matches the `kid` values in `recipients`, and that one of those `kid` values identifies a key held by the recipient.
 
@@ -80,9 +82,9 @@ Recipients MUST verify that `rcpt` matches the `kid` values in `recipients`, and
 An authcrypt message is a COSE_Encrypt structure, constructed as described above, with two additions: a commitment to the content encryption key, and a countersignature by the sender. The sender constructs it as follows:
 
 1. Prepare the plaintext message. It MUST contain a `from` header and a [`skid` header](#message-headers). The `skid` value MUST be a DID URL that identifies a verification method in the `authentication` section of the DID document of the DID in `from`.
-2. Generate the CEK. Add to the body protected header the CEK commitment, label `"cekc"`, whose value is SHA-256(`"DIDComm CEK commitment"` &#124;&#124; CEK): the SHA-256 hash of the ASCII string `DIDComm CEK commitment` followed by the CEK.
+2. <span class="req" id="req-auth-cekc"></span>Generate the CEK. The body protected header MUST contain the CEK commitment, label `"cekc"`, whose value MUST be SHA-256(`"DIDComm CEK commitment"` &#124;&#124; CEK): the SHA-256 hash of the ASCII string `DIDComm CEK commitment` followed by the CEK.
 3. Encrypt the plaintext, and wrap the CEK for each recipient, as described in [COSE_Encrypt Construction](#cose_encrypt-construction), with `typ` set to `application/didcomm-authcrypt+cbor`.
-4. Sign the ciphertext with the key identified by `skid`, producing a COSE_Countersignature as defined in [RFC 9338](https://www.rfc-editor.org/rfc/rfc9338), and place it in the body unprotected header under the label `11` ("Countersignature version 2"). The COSE_Countersignature protected header MUST contain the signature algorithm (label `1`, see [Message Signing](#algorithms)) and the signer key identifier (label `4`, the UTF-8 encoding of the `skid` value). The signature is computed over the `Countersign_structure` with context `"CounterSignature"`, the body protected header, the countersignature protected header, an empty external AAD, and the ciphertext as payload.
+4. <span class="req" id="req-auth-countersign"></span>Sign the ciphertext with the key identified by `skid`, producing a COSE_Countersignature as defined in [RFC 9338](https://www.rfc-editor.org/rfc/rfc9338), and place it in the body unprotected header under the label `11` ("Countersignature version 2"). The value under label `11` MUST be a single COSE_Countersignature, not an array of countersignatures. The COSE_Countersignature protected header MUST contain the signature algorithm (label `1`, see [Message Signing](#algorithms)) and the signer key identifier (label `4`, the UTF-8 encoding of the `skid` value). The signature MUST be computed over the `Countersign_structure` with context `"CounterSignature"`, the body protected header, the countersignature protected header, an empty external AAD, and the ciphertext as payload.
 
 The countersignature covers the body protected header, which contains `rcpt`; this is the "Sign Receiver-key" step of ESSR. It also covers the IV, the ciphertext, and the CEK commitment.
 
@@ -122,7 +124,7 @@ An authcrypt message has the following structure, shown in [CBOR diagnostic nota
 
 The recipient of an authcrypt message MUST perform the following steps, and MUST reject the message if any step fails:
 
-1. Verify that the body protected header `typ` is `application/didcomm-authcrypt+cbor`, and that the body unprotected header contains exactly one COSE_Countersignature under label `11`. Read the signer `kid` from the countersignature protected header.
+1. Verify that the body protected header `typ` is `application/didcomm-authcrypt+cbor`, and that the body unprotected header contains only label `11`, whose value is a single COSE_Countersignature. An array of countersignatures, even one holding a single countersignature, MUST be rejected. Read the signer `kid` from the countersignature protected header.
 2. Resolve the DID in `kid`, and verify that `kid` identifies a verification method in the `authentication` section of the resolved DID document.
 3. Verify the countersignature using that verification method. This step requires no decryption, and SHOULD be performed before any decryption.
 4. Verify that `rcpt` matches the `kid` values of the `recipients`, and that one of those `kid` values identifies a key held by the recipient.
@@ -131,6 +133,23 @@ The recipient of an authcrypt message MUST perform the following steps, and MUST
 7. Verify that the `skid` header of the decrypted plaintext is identical to the countersignature `kid`, and that the `from` header of the plaintext is the DID of that `kid`.
 
 A plaintext message that contains a `skid` header but was not received inside an authcrypt envelope that passes these checks (for example, a message whose countersignature has been removed, received as anoncrypt) MUST be rejected.
+
+#### Unpacking
+
+<span class="req" id="req-unpack-algorithm"></span>A recipient MUST process a received message as follows, and MUST reject the message if any step fails. Steps marked *ordered* MUST be performed in the position given, because security depends on it; the other checks may be performed in any order that produces the same result.
+
+1. Decode the received bytes, validating every data item against [Encoding](#encoding). If the transport reported a media type, it MUST equal the media type of the outermost layer (`application/didcomm-plain+cbor` for a plaintext message).
+2. Identify the outermost layer: a CBOR map is a plaintext message; tag 96 with `typ` `application/didcomm-encrypted+cbor` is anoncrypt; tag 96 with `typ` `application/didcomm-authcrypt+cbor` is authcrypt; tag 18 with `typ` `application/didcomm-signed+cbor` is a signed message. Anything else MUST be rejected.
+3. *Ordered.* Before opening an envelope, determine its inner layer: the media type in its `content type` header, or a plaintext message when that header is absent (a signed message always contains a plaintext message). <span class="req" id="req-unpack-combination"></span>The layers received so far together with the inner layer MUST form the beginning of one of the envelope combinations allowed in [IANA Media Types](#iana-media-types); a recipient MUST reject any other combination without decrypting the inner layer.
+4. Open the envelope:
+   * anoncrypt: verify that the unprotected header is empty and that `rcpt` matches the recipient `kid` values, then unwrap the CEK with a key the recipient holds and decrypt;
+   * authcrypt: perform steps 1&ndash;6 of [Authcrypt Verification](#authcrypt-verification), in that order (*ordered*: the countersignature is verified before any decryption);
+   * signed: perform [Message Signing &gt; Verification](#verification).
+5. Decode the contents with the rules of [Encoding](#encoding). Their layer MUST be the one determined in step 3. Repeat from step 3 until a plaintext message is reached.
+6. *Ordered, after all layers are opened.* Validate the plaintext message against [Plaintext Message Structure](#plaintext-message-structure) and the [Plaintext Data Model](#plaintext-data-model); then perform step 7 of [Authcrypt Verification](#authcrypt-verification) and the checks of [Message Layer Addressing Consistency](#message-layer-addressing-consistency); then verify `from_prior`, if present (see [DID Rotation](#did-rotation)).
+7. Apply the recipient rule for `expires_time` (see [Message Headers](#message-headers)).
+
+This specification does not standardize the reason reported for a rejection; when several checks fail, implementations may report different ones.
 
 #### Curves and Content Encryption Algorithms
 

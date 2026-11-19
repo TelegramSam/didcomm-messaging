@@ -34,6 +34,7 @@ So that every plaintext message has a [JSON View](#json-view), plaintext message
 
 * Map keys MUST be text strings.
 * Tags MUST NOT be used.
+* Integers MUST be within the range -2<sup>63</sup> to 2<sup>64</sup>-1, the range of [numeric reduction](#encoding). (CBOR can also encode integers from -2<sup>64</sup> to -2<sup>63</sup>-1; plaintext messages MUST NOT contain them, since their JSON view would not convert back to the same encoding.)
 * Floating point values MUST be finite (NaN and infinities MUST NOT be used).
 * A map MUST NOT consist solely of the key `$bytes`.
 
@@ -46,12 +47,12 @@ The **JSON view** of a plaintext message is a JSON representation that maps one 
 The JSON view of a plaintext message is produced as follows:
 
 * Maps become JSON objects; arrays become JSON arrays; text strings become JSON strings; integers and floating point values become JSON numbers; `true`, `false`, and `null` are unchanged.
-* A byte string in a field that this specification defines as a byte field becomes a JSON string containing its [base64url](https://www.rfc-editor.org/rfc/rfc4648#section-5) encoding, without padding. The byte fields are the `from_prior` header, and the `bytes`, `hash`, and `sig` members of attachment `data`.
+* A byte string in a field that this specification defines as a byte field becomes a JSON string containing its [base64url](https://www.rfc-editor.org/rfc/rfc4648#section-5) encoding, without padding. The byte fields are exactly: the `from_prior` header of the message, and the `bytes`, `hash`, and `sig` members of the `data` of each entry in the message's own `attachments` header. Byte strings anywhere else, including inside a plaintext message carried as an attachment `value`, are not byte fields.
 * Any other byte string, such as one inside `body`, becomes a JSON object with the single member `$bytes`, whose value is the base64url encoding of the byte string, without padding. For example, the byte string `h'0102'` becomes `{"$bytes": "AQI"}`.
 
 A plaintext message is constructed from its JSON view by reversing these rules:
 
-* A JSON number with no fractional part, within the range -2<sup>63</sup> to 2<sup>64</sup>-1, becomes an integer; any other JSON number becomes a floating point value.
+* A JSON number whose value is an integer, within the range -2<sup>63</sup> to 2<sup>64</sup>-1, becomes an integer, however it is written (`1`, `1.0`, and `1e0` all become the integer `1`); any other JSON number becomes a floating point value. Because of [numeric reduction](#encoding), this gives the same encoding as converting every number to a floating point value first.
 * JSON strings MUST be converted to NFC.
 * A JSON object with duplicate member names MUST be rejected.
 * A JSON object whose only member is `$bytes` becomes a byte string, as does the value of a byte field.
@@ -105,6 +106,8 @@ Signed messages are not necessary to provide message integrity (tamper evidence)
 When a message is *both* signed and encrypted, sign the plaintext first, and then encrypt. (The opposite order would imply that the signer committed to opaque data. This would be less safe, and would undermine non-repudiation.) This rule applies to signed messages. It does not apply to the signature inside authcrypt, which is deliberately applied to the ciphertext: the [ESSR](#sender-authenticated-encryption) construction binds the sender key inside the ciphertext and the recipient keys into the signature, which addresses the weaknesses of a generic encrypt-then-sign.
 
 The [media type](https://tools.ietf.org/html/rfc6838) of a DIDComm signed message MUST be `application/didcomm-signed+cbor`, and MUST be set in the `typ` header parameter of the COSE_Sign1 protected header.
+
+The plaintext message inside a signed message MUST contain a `from` header, and the signer's `kid` MUST identify a key of that DID; see [Message Signing &gt; Verification](#verification).
 
 In order to avoid [surreptitious forwarding or malicious usage](https://theworld.com/~dtd/sign_encrypt/sign_encrypt7.html) of a signed message, a signed message SHOULD contain a properly defined `to` header. In the case where a message is *both* signed and encrypted, the inner (signed) plaintext message MUST contain a `to` header.
 
@@ -175,11 +178,14 @@ Headers in DIDComm Messaging are intended to be extensible in much the same way 
 
     For signed messages, there are specific requirements around properly defining the `to` header outlined in the **DIDComm Signed Message** definition above. This prevents certain kind of [forwarding attacks](https://theworld.com/~dtd/sign_encrypt/sign_encrypt7.html), where a message that was not meant for a given recipient is forwarded along with its signature to a recipient which then might blindly trust it because of the signature.
 
-    Upon reception of a message with a defined `to` header, the recipient SHOULD verify that their own identifier appears in the list. Implementations MUST NOT fail to accept a message when this is not the case, but SHOULD give a warning to their user as it could indicate malicious intent from the sender.
+    Upon reception of a message with a defined `to` header, the recipient checks that their own identifier appears in the list:
+
+    * If the message was received inside an encrypted envelope (anoncrypt or authcrypt), the recipient MUST reject a message whose `to` header does not contain the recipient's DID, as required by [Message Layer Addressing Consistency](#message-layer-addressing-consistency). The recipient key identifies the intended recipient, so a mismatch shows that the message was redirected or packaged inconsistently.
+    * If the message was not encrypted (for example, a signed message that is broadcast or published as an out-of-band invitation), there is no recipient key to compare against. The recipient SHOULD verify that their own identifier appears in the list and, when it does not, SHOULD give a warning to their user, as it could indicate malicious intent from the sender. Such a recipient MAY reject the message.
 
     The `to` header cannot be used for routing, since it is encrypted at every intermediate point in a route. Instead, the [`forward` message](#messages) contains a `next` attribute in its body that specifies the target for the next routing operation.
 
-- `from` - OPTIONAL when the message is to be encrypted via anoncrypt; REQUIRED when the message is encrypted via authcrypt. Sender identifier. The `from` attribute MUST be a string that is a valid [DID](https://w3c.github.io/did-core/) or [DID URL](https://w3c.github.io/did-core/#did-url-syntax) (without the [fragment component](https://w3c.github.io/did-core/#fragment)) which identifies the sender of the message. When a message is encrypted via authcrypt, the signing key identified by `skid` MUST appear in the `authentication` section of the DID document of this DID. This authorization MUST be verified by the message recipient. When the sender wishes to limit correlation while using authcrypt, it is recommended to use a new DID created for the purpose to avoid correlation with any other behavior or identity. Peer DIDs are lightweight and require no ledger writes, and therefore a good method to use for this purpose.
+- `from` - OPTIONAL when the message is to be encrypted via anoncrypt; REQUIRED when the message is encrypted via authcrypt or signed. Sender identifier. The `from` attribute MUST be a string that is a valid [DID](https://w3c.github.io/did-core/) or [DID URL](https://w3c.github.io/did-core/#did-url-syntax) (without the [fragment component](https://w3c.github.io/did-core/#fragment)) which identifies the sender of the message. When a message is encrypted via authcrypt, the signing key identified by `skid` MUST appear in the `authentication` section of the DID document of this DID. This authorization MUST be verified by the message recipient. When the sender wishes to limit correlation while using authcrypt, it is recommended to use a new DID created for the purpose to avoid correlation with any other behavior or identity. Peer DIDs are lightweight and require no ledger writes, and therefore a good method to use for this purpose.
 
 - `skid` - REQUIRED when the message is encrypted via authcrypt; MUST NOT be present otherwise. Sender key identifier. A DID URL identifying the verification method, in the `authentication` section of the DID document of the DID in `from`, whose key signs the authcrypt envelope. Carrying the sender key identifier inside the encrypted plaintext is the "Encrypt Sender-key" step of [ESSR](#sender-authenticated-encryption): it allows the recipient to detect a signature that has been stripped and replaced. See [Authcrypt Verification](#authcrypt-verification).
 
@@ -190,6 +196,8 @@ Headers in DIDComm Messaging are intended to be extensible in much the same way 
 - `created_time` - OPTIONAL but recommended. Message Created Time. This attribute is used for the sender to express when they created the message, expressed in UTC Epoch Seconds (seconds since 1970-01-01T00:00:00Z) as an integer. This allows the recipient to guess about transport latency and clock divergence. The difference between when a message is created and when it is sent is assumed to be negligible; this lets timeout logic start from this value.
 
 - `expires_time` - OPTIONAL. Message Expires Time. This attribute is used for the sender to express when they will consider the message to be expired, expressed in UTC Epoch Seconds (seconds since 1970-01-01T00:00:00Z) as an integer. By default, the meaning of "expired" is that the sender will abort the protocol if it doesn't get a response by this time. However, protocols can nuance this in their formal spec. For example, an online auction protocol might specify that timed out bids must be ignored instead of triggering a cancellation of the whole auction. When omitted from any given message, the message is considered to have no expiration by the sender.
+
+    A recipient SHOULD reject a message whose `expires_time` has passed, allowing for clock skew between sender and recipient (a tolerance of a few minutes is suggested). When it rejects an expired message and can reach the sender, the recipient SHOULD send a [problem report](#problem-reports). Expiry is not a security mechanism: it does not protect against replay, and a recipient that accepts an expired message does not weaken any guarantee of this specification.
 
 - `body` - OPTIONAL. The body attribute contains all the data and structure that are uniquely defined for the schema associated with the type attribute. If present, it MUST be a map.
 
@@ -218,8 +226,8 @@ When messages are combined into layers as shown above in the Media Types table, 
 
 - The `skid` attribute in the plaintext message MUST be identical to the signer's `kid` in the authcrypt layer, and the `from` attribute MUST be the DID of that `kid`.
 - A plaintext message containing a `skid` attribute MUST have been received inside an authcrypt layer.
-- The `to` attribute in the plaintext message MUST contain the DID of the recipient `kid` of an encrypted message.
-- The `from` attribute in the plaintext message MUST match the DID of the signer's `kid` in a signed message.
+- When a plaintext message received inside an encrypted layer has a `to` attribute, it MUST contain the DID of the recipient: the DID whose document lists the recipient `kid`, used to decrypt that layer, in its `keyAgreement` section.
+- The `from` attribute in the plaintext message MUST be present in a signed message, and MUST be the DID of the signer's `kid`.
 
 When one of these checks fails, the result MUST be an error so clients know that the trust choices in the message packaging are inconsistent.
 

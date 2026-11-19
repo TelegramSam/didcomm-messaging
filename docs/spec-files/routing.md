@@ -32,7 +32,7 @@ Since data flow is normally one-way, and since the scope of the protocol is a si
 
 However, this doesn't quite work on close inspection, because the mediator is at least potentially stateful with respect to any particular message; it needs to be if it wants to implement delayed delivery or retry logic. (Or, as noted earlier, the possibility of sending to multiple physical receivers. Mediators are not required to implement any of these features, but the state machine needs to account for their possibility.) Plus, the notification terminology obscures the sender and receiver roles. So we use the following formalization:
 
-![](../collateral/routing-state-machines.png)]
+![Routing protocol state machines](../collateral/routing-state-machines.png)
 
 #### Messages
 
@@ -48,12 +48,17 @@ The only message in this protocol is the `forward` message. A simple and common 
         "next": "did:foo:1234abcd"
     },
     "attachments": [
-        // The payload(s) to be forwarded
+        {
+            "media_type": "application/didcomm-encrypted+cbor",
+            "data": {
+                "bytes": "<the message to forward>"
+            }
+        }
     ]
 }
 ```
 
-- `next` - REQUIRED. The identifier of the party to send the attached message to.
+- `next` - REQUIRED. The identifier of the party to send the attached message to: a DID, or a DID URL identifying a key (see [Sender Process to Enable Forwarding](#sender-process-to-enable-forwarding)).
 - `attachments` - REQUIRED. The DIDComm message(s) to send to the party indicated in the `next` body attribute, each carried as a byte string in the `bytes` member of the attachment `data`, with `media_type` set to its media type. This content should be encrypted for the next recipient.
 
 When the internal message expires, it's a good idea to also include an expiration for forward requests. Include the `expires_time` header with the appropriate value.
@@ -83,11 +88,18 @@ These last two characteristics could provide the foundation of mixnet features f
 
 1. Construct a plaintext message, M.
 2. If appropriate, sign M.
-3. Encrypt M for each party that is an intended recipient. Assuming each recipient has several keys, corresponding to several devices, but that all the keys are of the same type, this produces a single message, N, for each recipient &mdash; and N is decryptable on any device the recipient is using. If Alice is sending to Bob and Carol, this step produces N<sub>Bob</sub> and N<sub>Carol</sub>, which have identical plaintext but different encrypted embodiments.
-4. Perform a wrapping process that loops *in reverse order* over all items in the `routingKeys` array of the [service endpoint](#service-endpoint) for the DID document that corresponds to the intended recipient of N. For each item X in that array, *beginning at the end of the array and working to its beginning*, Sender creates a new plaintext `forward` message, attaches the current N, and encrypts it for X. The output is a new encrypted message, N', that is treated as N in the next round of wrapping.
+3. Encrypt M for each party that is an intended recipient. Each recipient may have several keys, corresponding to several devices, possibly on different curves; this produces a single message, N, for each recipient &mdash; and N is decryptable on any device the recipient is using. If Alice is sending to Bob and Carol, this step produces N<sub>Bob</sub> and N<sub>Carol</sub>, which have identical plaintext but different encrypted embodiments.
+4. Perform a wrapping process that loops *in reverse order* over all items in the `routingKeys` array of the [service endpoint](#service-endpoint) for the DID document that corresponds to the intended recipient of N. For each item X in that array, *beginning at the end of the array and working to its beginning*, Sender creates a new plaintext `forward` message, attaches the current N, and anoncrypts it for X. <span class="req" id="req-route-next"></span>The `next` of each `forward` MUST name the party that can open the attached message: in the first `forward` created (for the last item of `routingKeys`), `next` MUST be the DID of the intended recipient; in each later one, `next` MUST be the routing key that the previous `forward` was encrypted for. The output is a new encrypted message, N', that is treated as N in the next round of wrapping.
 5. Transmit the fully wrapped version of N to the `uri` given in the associated `serviceEndpoint` of the recipient's DID document.
 
 The party that receives it will have the ability to decrypt. The output of decryption will be a `forward` message that indicates the next hop from `routingKeys` in the `next` attribute of its `body`. It will also have an encrypted attachment. This attachment is forwarded to the next hop. This unwrapping and forwarding is repeated until the message reaches its final destination.
+
+For example, suppose Bob's service endpoint lists `"routingKeys": ["did:example:mediator1#key-1", "did:example:mediator2#key-1"]` and a `uri` belonging to mediator 1. Alice encrypts her message for Bob, producing N. She then wraps it twice, starting from the end of the array:
+
+1. A `forward` with `next` `did:example:bob` and attachment N, anoncrypted for `did:example:mediator2#key-1`, producing N'.
+2. A `forward` with `next` `did:example:mediator2#key-1` and attachment N', anoncrypted for `did:example:mediator1#key-1`, producing N''.
+
+Alice transmits N'' to the `uri`. Mediator 1 decrypts it, finds `next` `did:example:mediator2#key-1`, and delivers N' to mediator 2 at the endpoint it has been configured with. Mediator 2 decrypts N', finds `next` `did:example:bob`, and delivers N to Bob.
 
 #### Mediator Process
 
@@ -97,13 +109,13 @@ _Prior to using a Mediator, it is the recipient's responsibility to coordinate w
 2. Retrieve service endpoint pre-configured by recipient (`next` attribute).
 3. Transmit `payload` message to service endpoint in the manner specified in the [transports] section.
 
-The recipient (`next` attribute of 'forward' message) may have pre-configured additional routing keys with the mediator that were not present in the DID Document and therefore unknown to the original sender. If this is the case, the mediator should wrap the attached `payload` message into an additional Forward message once per routing key. This step is performed between (2) and (3).
+The recipient (`next` attribute of 'forward' message) may have pre-configured additional routing keys with the mediator that were not present in the DID Document and therefore unknown to the original sender. If this is the case, the mediator should wrap the attached `payload` message into an additional Forward message once per routing key, in the same way as a sender (step 4 of [Sender Process to Enable Forwarding](#sender-process-to-enable-forwarding)): the first `forward` it creates has the received `next` as its `next`, and each later one has the routing key the previous one was encrypted for. This step is performed between (2) and (3).
 
 #### DID Document Keys
 
 Ideally, all keys declared in the `keyAgreement` section of a given recipient's DID document are used as target keys when encrypting a message. To encourage this, DIDComm encrypts the main message content only once, using an ephemeral content encryption key, and then encrypts the relatively tiny ephemeral key once per recipient key. This "multiplexed encryption" is efficient, and it allows a recipient to change devices over the course of a conversation without prior arrangement.
 
-However, practical considerations can frustrate this ideal. If a recipient's DID document declares keys of different types, a sender has to prepare more than one encryption envelope &mdash; and if not all of a recipient's key types are supported by the sender, the goal is simply unachievable.
+However, practical considerations can frustrate this ideal. Keys of different types can share one encryption envelope, since each recipient entry has its own ephemeral key; but if not all of a recipient's key types are supported by the sender, the goal is simply unachievable.
 
 In addition, if a sender is routing the same message to more than one recipient (not just more than one key of the same recipient), the sender has to wrap the message differently because it will flow through different mediators.
 

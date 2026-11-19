@@ -44,6 +44,7 @@ In response to a `max_receive_bytes` request, a Discover Features _disclose_ mes
 ```json
 {
     "type": "https://didcomm.org/discover-features/2.0/disclose",
+    "id": "c3e5a7b9-1d2f-4a6b-8c0e-2f4a6b8c0d1e",
     "thid": "yWd8wfYzhmuXX3hmLNaV5bVbAjbWaU",
     "body":{
         "disclosures": [

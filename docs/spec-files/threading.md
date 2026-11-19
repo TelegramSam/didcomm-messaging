@@ -6,7 +6,7 @@ DIDComm provides threading as foundation for extremely powerful protocol feature
 
 All plaintext DIDComm messages MUST have an `id` property, declared in the [message headers](#message-headers). A message without an `id` property SHOULD be considered invalid and SHOULD be rejected; it MUST NOT be interpreted as part of a multi-message interaction.
 
-The value of `id` is a short (&lt;=32 bytes) string consisting entirely of [unreserved URI characters](https://datatracker.ietf.org/doc/html/rfc3986/#section-2.3) &mdash; meaning that it is not necessary to [percent encode](https://en.wikipedia.org/wiki/Percent-encoding) the value to incorporate it in a URI. Beyond this requirement, its format is not strongly constrained, but use of [UUIDs (RFC 4122)](https://datatracker.ietf.org/doc/html/rfc4122) is recommended. Because of the affinity for UUIDs, this field inherits UUID case-sensitivity semantics: it SHOULD be written in lower case but MUST be compared case-insensitively.
+The value of `id` MUST be a non-empty string of at most 36 bytes consisting entirely of [unreserved URI characters](https://datatracker.ietf.org/doc/html/rfc3986/#section-2.3) &mdash; meaning that it is not necessary to [percent encode](https://en.wikipedia.org/wiki/Percent-encoding) the value to incorporate it in a URI. A recipient MUST reject a message whose `id` does not meet this requirement. Beyond this requirement, its format is not strongly constrained, but use of [UUIDs (RFC 4122)](https://datatracker.ietf.org/doc/html/rfc4122) is recommended; the 36 byte limit is the length of a UUID in its canonical text form. Because of the affinity for UUIDs, this field inherits UUID case-sensitivity semantics: it SHOULD be written in lower case but MUST be compared case-insensitively.
 
 The value of an `id` property SHOULD be globally, universally unique; at the very least, it MUST be unique across all interactions visible to the set of parties that see a given set of interactions.
 
@@ -25,7 +25,10 @@ Suppose a DIDComm-based protocol (and therefore, a thread of messages) is underw
 ```json
 {
   "id": "new-uuid-for-payment-thread",
-  "pthid": "id-of-old-credential-issuance-thread",
+  "pthid": "id-of-credential-thread",
+  "type": "<payment-request-message-type-uri>",
+  "body": {}
+}
 ```
 
 When a child protocol is a simple two-party interaction, mentioning the `pthid` in the first message of the child interaction is enough to establish context. However, in protocols involving more than two parties, the first message of the child protocol may not be seen by everyone, so simply mentioning `pthid` once may not provide enough context. Therefore, the rule is that each party in a child protocol MUST learn the identity of the parent thread via the first child protocol message they see. The simplest way to ensure this is to mention the `pthid` with every message in the child protocol.

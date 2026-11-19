@@ -15,8 +15,11 @@ Implementations MUST be able to verify all of the following algorithms and MUST 
 | Algorithm | COSE `alg` | Description                                                  |
 | --------- | ---------- | ------------------------------------------------------------ |
 | EdDSA (with crv=Ed25519) | -8 | Elliptic curve digital signature with Edwards curves and SHA-512 |
-| ES256     | -7 | Elliptic curve digital signature with NIST p-256 curve and SHA-256 (deprecated) |
+| ES384     | -35 | Elliptic curve digital signature with NIST P-384 curve and SHA-384 |
+| ES256     | -7 | Elliptic curve digital signature with NIST p-256 curve and SHA-256 (deprecated in favor of ES384) |
 | ES256K    | -47 | Elliptic curve digital signature with Secp256k1 keys and SHA-256, as defined in [RFC 8812](https://www.rfc-editor.org/rfc/rfc8812) |
+
+<span class="req" id="req-sig-alg-curve"></span>The algorithm MUST match the curve of the signing key: EdDSA with Ed25519, ES384 with P-384, ES256 with P-256, and ES256K with secp256k1. ECDSA signatures are encoded as the fixed-length concatenation of `r` and `s`, as defined in [RFC 9053, Section 2.1](https://www.rfc-editor.org/rfc/rfc9053#section-2.1).
 
 #### Construction
 
@@ -24,9 +27,9 @@ A signed message is a tagged [COSE_Sign1](https://www.rfc-editor.org/rfc/rfc9052
 
 * The protected header MUST contain the algorithm (label `1`), the signer key identifier (label `4`, `kid`), and the media type (label `16`, `typ`) `application/didcomm-signed+cbor`.
 * The `kid` is a byte string containing the UTF-8 encoding of a DID URL that refers to a key in the [`authentication` section of the signer's DID document](https://www.w3.org/TR/did-core/#authentication).
-* The unprotected header is empty.
-* The payload is a byte string containing the plaintext message.
-* The signature is computed over the `Sig_structure` with context `"Signature1"` and an empty external AAD, as defined in [RFC 9052, Section 4.4](https://www.rfc-editor.org/rfc/rfc9052#section-4.4).
+* The unprotected header MUST be empty.
+* The payload MUST be a byte string containing a plaintext message, which MUST contain a `from` header naming the DID of the signer's `kid`. A signed message MUST NOT contain another envelope.
+* <span class="req" id="req-sig-structure"></span>The signature MUST be computed over the `Sig_structure` with context `"Signature1"` and an empty external AAD, as defined in [RFC 9052, Section 4.4](https://www.rfc-editor.org/rfc/rfc9052#section-4.4).
 
 ```text
 18([
@@ -45,7 +48,7 @@ Only the message sender's signature is valid, so a single signature is sufficien
 
 #### Verification
 
-When verifying the signature, an additional check must be performed (ideally, before verifying the signature). The key used in the signature must be authorized to authenticate the sender by appearing in the `authentication` section of the document resolved from the DID in the `from` attribute. If this check fails, the signature is inappropriate and MUST be rejected, regardless of its cryptographic correctness.
+When verifying the signature, an additional check must be performed (ideally, before verifying the signature). <span class="req" id="req-sig-authorized"></span>The plaintext message MUST contain a `from` header, the signer's `kid` MUST be a DID URL of that DID, and the key MUST appear in the `authentication` section of the document resolved from that DID. If this check fails, the signature is inappropriate and MUST be rejected, regardless of its cryptographic correctness.
 
 #### Uses of Signatures
 
@@ -69,7 +72,7 @@ Care should be taken when choosing when to rotate from one DID to another. The t
 
 When a message is received from an unknown DID, the recipient SHOULD check for existence of the `from_prior` header. The CWT in the `from_prior` attribute is used to extract the prior DID (`iss`) and is checked to verify the validity of the rotation. The recipient then associates the message with context related to the known sender. The new DID and associated DID Document information MUST be used for further communication. The asynchronous and best-effort nature of DIDComm Messaging MAY result in a message sent prior to the rotation being received after the rotation. The message recipient MUST ignore those messages to lower security risk in the case of rotation from a potentially compromised key.
 
-The validity of the DID Rotation is verified by checking the CWT signature against the key indicated in the `kid` header parameter. The indicated key MUST be authorized in the DID Document of the prior DID (`iss`).
+The validity of the DID Rotation is verified by checking the CWT signature against the key indicated in the `kid` header parameter. <span class="req" id="req-rot-authorized"></span>The `kid` MUST be a DID URL of the prior DID (`iss`), and the indicated key MUST appear in the `authentication` section of the prior DID's document. <span class="req" id="req-rot-sub"></span>The `sub` claim MUST equal the `from` header of the message carrying the `from_prior`; when a relationship is ended (see [Ending a Relationship](#ending-a-relationship)), both MUST be absent. A recipient MUST reject a message whose `from_prior` fails any of these checks.
 
 The `from_prior` attribute MUST be included in messages sent until the party rotating receives a message sent to the new DID. After the first rotation header is processed, the `from` header no longer contains an unknown DID on subsequent messages. As such, no further processing of the `from_prior` header is necessary; the header may then be ignored.
 
@@ -77,7 +80,7 @@ The `from_prior` attribute MUST be included in messages sent until the party rot
 
 The CWT used in the `from_prior` header is a tagged COSE_Sign1 structure, encoded according to [Encoding](#encoding):
 
-* The protected header MUST contain the algorithm (label `1`), the key identifier (label `4`, the UTF-8 encoding of a DID URL of a key authorized in the prior DID), and the media type (label `16`, `typ`) `application/cwt`.
+* The protected header MUST contain the algorithm (label `1`), the key identifier (label `4`, the UTF-8 encoding of a DID URL of a key in the `authentication` section of the prior DID's document), and the media type (label `16`, `typ`) `application/cwt`.
 * The payload is a CWT claims set, a map with integer keys as defined in [RFC 8392](https://www.rfc-editor.org/rfc/rfc8392#section-3), containing `iss` (label `1`, the prior DID), `sub` (label `2`, the new DID), and `iat` (label `6`). The Issued At (`iat`) claim MUST be the time of the DID rotation, not of the message being sent.
 
 ```text
