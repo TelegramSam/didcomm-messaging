@@ -16,7 +16,7 @@ DIDComm Messaging enables higher-order protocols that inherit its security, priv
 
 To understand how DIDComm Messaging works, consider a situation where Alice wants to negotiate with Bob to sell something online. Because DIDComm, not direct human communication, is the methodology in this example, Alice's software agent and Bob's software agent are going to exchange a series of messages.
 
-Alice may just press a button and be unaware of details, but underneath, her agent begins by preparing a [plaintext JSON message](#didcomm-plaintext-messages) about the proposed sale. *The particulars of selling are irrelevant here, but would be described in the spec for a higher-level "sell something" protocol that uses DIDComm Messaging as its foundation.* Alice's agent then gets two key pieces of information from Bob, typically by [resolving Bob's DID Doc](https://www.w3.org/TR/did-core/#resolution):
+Alice may just press a button and be unaware of details, but underneath, her agent begins by preparing a [plaintext message](#didcomm-plaintext-messages) about the proposed sale. *The particulars of selling are irrelevant here, but would be described in the spec for a higher-level "sell something" protocol that uses DIDComm Messaging as its foundation.* Alice's agent then gets two key pieces of information from Bob, typically by [resolving Bob's DID Doc](https://www.w3.org/TR/did-core/#resolution):
 
 - An endpoint (web, email, etc) where messages can be delivered to Bob.
 - The public key that Bob's agent is using in the Alice:Bob relationship.
@@ -29,6 +29,6 @@ That's the essence, in the most common scenarios. However, it does not fit all D
 
 - DIDComm doesn't always involve turn-taking and request-response.
 - DIDComm interactions can involve more than 2 parties, and the parties are not always individuals.
-- DIDComm may include formats other than JSON.
+- DIDComm messages are binary (CBOR), although plaintext messages can be viewed and written as JSON.
 
 Before we provide more details, let's explore what drives the design of DIDComm Messaging.

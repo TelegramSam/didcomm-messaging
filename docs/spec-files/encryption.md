@@ -6,16 +6,16 @@ DIDComm Messages are encrypted with the keys of a single DID. A message being se
 
 DIDComm supports two types of message encryption: Authenticated Sender Encryption ("authcrypt") and Anonymous Sender Encryption ("anoncrypt"). Both forms are encrypted to the recipient DID. Only authcrypt provides direct assurances of who the sender is. Each encrypted message MUST use either authcrypt or anoncrypt.
 
-* **Anoncrypt** encrypts a message to the recipient's keys using an ephemeral sender key. The recipient learns nothing about who sent the message.
-* **Authcrypt** uses the ESSR construction: the message is first anoncrypted, then the sender signs the result together with the identity of the intended recipients. The recipient learns, and can prove, who sent the message.
+* **Anoncrypt** encrypts a message to the recipient's keys using ephemeral sender keys. The recipient learns nothing about who sent the message.
+* **Authcrypt** uses the ESSR construction: the message is anoncrypted, and the sender signs the result together with the identity of the intended recipients. The recipient learns, and can prove, who sent the message.
 
-The encrypted form of a JWM is a JWE in General JSON Format. The JOSE family defines [JSON Web Algorithms](https://tools.ietf.org/html/rfc7518) (JWAs) which standardize certain cryptographic operations that are related to preparing JOSE structures. For the purposes of interoperability, DIDComm messaging does not support all JWAs; rather, it takes a subset of the supported algorithms that are applicable for the following cases around secure messaging. These supported algorithms are listed in tables later in the spec.
+Both forms are [COSE_Encrypt](https://www.rfc-editor.org/rfc/rfc9052#section-5.1) structures, encoded according to [Encoding](#encoding). For the purposes of interoperability, DIDComm messaging does not support all COSE algorithms; rather, it takes a subset of the algorithms registered in the [IANA COSE Algorithms registry](https://www.iana.org/assignments/cose/cose.xhtml#algorithms) that are applicable for secure messaging. These supported algorithms are listed in tables later in the spec.
 
-> Note: DIDComm Messaging v2 implemented authcrypt with the [ECDH-1PU](https://tools.ietf.org/html/draft-madden-jose-ecdh-1pu-04) key agreement algorithm. This version replaces ECDH-1PU with ESSR. ECDH-1PU is not used in this version of the specification.
+> Note: DIDComm Messaging v2 implemented authcrypt with the [ECDH-1PU](https://tools.ietf.org/html/draft-madden-jose-ecdh-1pu-04) key agreement algorithm, using JOSE. This version replaces ECDH-1PU with ESSR, and JOSE with COSE.
 
 #### Anonymous Encryption
 
-When a sender would like to encrypt a message for a recipient DID or multiple recipient DIDs but not be authenticated by the recipients, the JWA of `ECDH-ES` defined by [RFC 7518](https://tools.ietf.org/html/rfc7518#section-4.6) MUST be used within the structure of a JWE, as described in [ECDH-ES key wrapping and common protected headers](#ecdh-es-key-wrapping-and-common-protected-headers).
+When a sender would like to encrypt a message for a recipient DID or multiple recipient DIDs but not be authenticated by the recipients, the sender MUST construct a COSE_Encrypt structure as described in [COSE_Encrypt Construction](#cose_encrypt-construction), using the key agreement algorithm `ECDH-ES + A256KW` defined in [RFC 9053](https://www.rfc-editor.org/rfc/rfc9053#section-6.4).
 
 Anonymous encryption removes authentication of the sender, which is a significant benefit of DIDComm Messaging; it may make sense, but should only be done thoughtfully, when the context of the use case justifies it. An anoncrypted message is repudiable: since anyone holding the recipient's public key could have produced it, it proves nothing about its sender. Further discussion of message authentication can be found in the [DIDComm Guidebook](https://didcomm.org/book/v2).
 
@@ -44,92 +44,131 @@ Authcrypt messages are **non-repudiable**. The signature can be verified by anyo
 
 > Note: Repudiable authenticated messaging is planned to be provided by a future DIDComm session mechanism, in which parties establish a shared key with an interactive handshake and then authenticate messages under that shared key. Sessions are not yet defined by this specification.
 
-##### Authcrypt Construction
+#### COSE_Encrypt Construction
 
-An authcrypt message is a JWS in General JSON Serialization whose payload is an anoncrypt JWE. The sender constructs it as follows:
+Anoncrypt and authcrypt messages are tagged COSE_Encrypt structures (CBOR tag 96). The sender constructs one as follows.
+
+The **body protected header** MUST contain:
+
+| Label | Name | Value |
+|-------|------|-------|
+| `1` | alg | The content encryption algorithm (see [Curves and Content Encryption Algorithms](#curves-and-content-encryption-algorithms)). |
+| `5` | IV | The nonce for the content encryption algorithm. |
+| `16` | typ | `application/didcomm-encrypted+cbor` for anoncrypt; `application/didcomm-authcrypt+cbor` for authcrypt. |
+| `"rcpt"` | recipient binding | The SHA-256 hash of the recipient key identifiers: the `kid` values of all recipients, as UTF-8 byte strings, sorted in bytewise lexicographic order and joined with a `.` (`0x2E`) byte. |
+
+When the plaintext is itself an envelope (anoncrypt(sign(plaintext)) or anoncrypt(authcrypt(plaintext))), the body protected header MUST also contain the `content type` parameter (label `3`), set to the media type of the inner envelope.
+
+Authcrypt messages MUST also contain, in the body protected header, the CEK commitment described in [Authcrypt Construction](#authcrypt-construction).
+
+The IV is carried in the protected header, rather than the unprotected header, so that it is covered by the authcrypt signature. The body unprotected header MUST be empty for anoncrypt, and MUST contain only the countersignature for authcrypt.
+
+The **ciphertext** is produced by encrypting the plaintext with a randomly generated content encryption key (CEK) and the IV, using the `Enc_structure` of [RFC 9052, Section 5.3](https://www.rfc-editor.org/rfc/rfc9052#section-5.3) with context `"Encrypt"` and an empty external AAD.
+
+The **recipients** array contains one COSE_recipient for each recipient key. Each COSE_recipient:
+
+* has a protected header containing only the algorithm (label `1`), `-31` (`ECDH-ES + A256KW`);
+* has an unprotected header containing the ephemeral key (label `-1`, a COSE_Key) and the recipient key identifier (label `4`, `kid`). The `kid` is a byte string containing the UTF-8 encoding of a DID URL that identifies a verification method in the `keyAgreement` section of the recipient's DID document;
+* contains the CEK wrapped with A256KW, using a key encryption key derived with HKDF-SHA-256 from the ECDH shared secret, as specified in [RFC 9053, Section 6.4](https://www.rfc-editor.org/rfc/rfc9053#section-6.4). The `COSE_KDF_Context` has `AlgorithmID` `-5` (A256KW), `nil` PartyU and PartyV information, and `SuppPubInfo` containing a `keyDataLength` of `256` and the COSE_recipient protected header. No salt is used.
+
+A fresh ephemeral key MUST be generated for each recipient. It MUST be on the same curve as the recipient key.
+
+Recipients MUST verify that `rcpt` matches the `kid` values in `recipients`, and that one of those `kid` values identifies a key held by the recipient.
+
+#### Authcrypt Construction
+
+An authcrypt message is a COSE_Encrypt structure, constructed as described above, with two additions: a commitment to the content encryption key, and a countersignature by the sender. The sender constructs it as follows:
 
 1. Prepare the plaintext message. It MUST contain a `from` header and a [`skid` header](#message-headers). The `skid` value MUST be a DID URL that identifies a verification method in the `authentication` section of the DID document of the DID in `from`.
-2. Encrypt the plaintext as an anoncrypt JWE, as described in [ECDH-ES key wrapping and common protected headers](#ecdh-es-key-wrapping-and-common-protected-headers), to the recipient keys. The content encryption algorithm (`enc`) MUST be `A256CBC-HS512` (see [Curves and Content Encryption Algorithms](#curves-and-content-encryption-algorithms)).
-3. Serialize the JWE in General JSON Serialization. Use these bytes as the JWS payload.
-4. Sign the payload with the key identified by `skid`, using an algorithm listed in [Message Signing](#algorithms). The JWS MUST contain exactly one signature, and the following parameters MUST be present in the JWS protected header:
-    * `typ`: `application/didcomm-authcrypt+json`
-    * `cty`: `application/didcomm-encrypted+json`
-    * `alg`: the signature algorithm.
-    * `kid`: the value of `skid` from the plaintext.
+2. Generate the CEK. Add to the body protected header the CEK commitment, label `"cekc"`, whose value is SHA-256(`"DIDComm CEK commitment"` &#124;&#124; CEK): the SHA-256 hash of the ASCII string `DIDComm CEK commitment` followed by the CEK.
+3. Encrypt the plaintext, and wrap the CEK for each recipient, as described in [COSE_Encrypt Construction](#cose_encrypt-construction), with `typ` set to `application/didcomm-authcrypt+cbor`.
+4. Sign the ciphertext with the key identified by `skid`, producing a COSE_Countersignature as defined in [RFC 9338](https://www.rfc-editor.org/rfc/rfc9338), and place it in the body unprotected header under the label `11` ("Countersignature version 2"). The COSE_Countersignature protected header MUST contain the signature algorithm (label `1`, see [Message Signing](#algorithms)) and the signer key identifier (label `4`, the UTF-8 encoding of the `skid` value). The signature is computed over the `Countersign_structure` with context `"CounterSignature"`, the body protected header, the countersignature protected header, an empty external AAD, and the ciphertext as payload.
 
-The JWE protected header contains `apv`, which is derived from the sorted list of recipient key identifiers. Because the signature covers the entire JWE, including its protected header, the signature binds the set of recipient keys. This is the "Sign Receiver-key" step of ESSR; no additional header is required.
+The countersignature covers the body protected header, which contains `rcpt`; this is the "Sign Receiver-key" step of ESSR. It also covers the IV, the ciphertext, and the CEK commitment.
 
-An authcrypt message has the following structure:
+AES-GCM and ChaCha20/Poly1305 are not *committing*: a malicious sender could construct one ciphertext that decrypts to different plaintexts under different keys, and wrap a different key for each recipient, or later claim that a signed ciphertext contained a different message. The CEK commitment, covered by the signature, binds the signed ciphertext to a single CEK.
 
-```jsonc
-{
-  "payload": "<base64url(JWE in General JSON Serialization)>",
-  "signatures": [
-    {
-      "protected": "<base64url({\"typ\":\"application/didcomm-authcrypt+json\",\"cty\":\"application/didcomm-encrypted+json\",\"alg\":\"EdDSA\",\"kid\":\"did:example:alice#key-1\"})>",
-      "signature": "<signature>"
-    }
+An authcrypt message has the following structure, shown in [CBOR diagnostic notation](https://www.rfc-editor.org/rfc/rfc8949#section-8):
+
+```text
+96([
+  / protected / << {
+    1: 3,                                          / alg: A256GCM /
+    5: h'...',                                     / IV /
+    16: "application/didcomm-authcrypt+cbor",      / typ /
+    "cekc": h'...',                                / CEK commitment /
+    "rcpt": h'...'                                 / recipient binding /
+  } >>,
+  / unprotected / {
+    11: [                                          / countersignature /
+      << { 1: -8, 4: 'did:example:alice#key-1' } >>,
+      {},
+      h'...'                                       / signature /
+    ]
+  },
+  / ciphertext / h'...',
+  / recipients / [
+    [
+      << { 1: -31 } >>,                            / ECDH-ES + A256KW /
+      { 4: 'did:example:bob#key-x25519-1',         / kid /
+        -1: { 1: 1, -1: 4, -2: h'...' } },         / ephemeral key /
+      h'...'                                       / wrapped CEK /
+    ]
   ]
-}
+])
 ```
 
-##### Authcrypt Verification
+#### Authcrypt Verification
 
 The recipient of an authcrypt message MUST perform the following steps, and MUST reject the message if any step fails:
 
-1. Verify that the JWS contains exactly one signature, and read `kid` from its protected header.
+1. Verify that the body protected header `typ` is `application/didcomm-authcrypt+cbor`, and that the body unprotected header contains exactly one COSE_Countersignature under label `11`. Read the signer `kid` from the countersignature protected header.
 2. Resolve the DID in `kid`, and verify that `kid` identifies a verification method in the `authentication` section of the resolved DID document.
-3. Verify the signature using that verification method. This step requires no decryption, and SHOULD be performed before any decryption.
-4. Parse the payload as a JWE. Verify that the `apv` value in its protected header matches the `kid` values of its `recipients`, as described in [ECDH-ES key wrapping and common protected headers](#ecdh-es-key-wrapping-and-common-protected-headers), and that one of those `kid` values identifies a key held by the recipient.
-5. Verify that `enc` is `A256CBC-HS512`, then decrypt the JWE.
-6. Verify that the `skid` header of the decrypted plaintext is identical to the JWS `kid`, and that the `from` header of the plaintext is the DID of that `kid`.
+3. Verify the countersignature using that verification method. This step requires no decryption, and SHOULD be performed before any decryption.
+4. Verify that `rcpt` matches the `kid` values of the `recipients`, and that one of those `kid` values identifies a key held by the recipient.
+5. Unwrap the CEK, and verify that `cekc` is the commitment to that CEK.
+6. Decrypt the ciphertext.
+7. Verify that the `skid` header of the decrypted plaintext is identical to the countersignature `kid`, and that the `from` header of the plaintext is the DID of that `kid`.
 
-A plaintext message that contains a `skid` header but was not received inside an authcrypt envelope that passes these checks (for example, a message whose authcrypt signature has been removed and that arrives as anoncrypt) MUST be rejected.
-
-> TODO (CBOR): When DIDComm moves to CBOR encoding, the authcrypt envelope will be redefined in COSE. The intended approach is a COSE_Encrypt structure carrying a countersignature as defined in [RFC 9338](https://www.rfc-editor.org/rfc/rfc9338), which provides the ESSR signature over the ciphertext without a nested envelope. The JSON envelope defined above is expected to be revisited at that time.
+A plaintext message that contains a `skid` header but was not received inside an authcrypt envelope that passes these checks (for example, a message whose countersignature has been removed, received as anoncrypt) MUST be rejected.
 
 #### Curves and Content Encryption Algorithms
 
-For the keys involved in key agreement (the recipient keys and the ephemeral sender key), the first three elliptic curves in this table MUST be supported, and P-521 is optional.
+For the keys involved in key agreement (the recipient keys and the ephemeral sender keys), the first three elliptic curves in this table MUST be supported, and P-521 is optional.
 
-| Curve  | Description                                                  |
-| ------ | ------------------------------------------------------------ |
-| X25519 | The underlying curve is actually `Curve25519`, however when used in the context of Diffie-Hellman the identifier of `X25519` is used |
-| P-384  | NIST defined P-384 elliptic curve                            |
-| P-256  | NIST defined P-256 elliptic curve - deprecated in favor of P-384 |
-| P-521  | NIST defined P-521 elliptic curve. Optional. |
+| Curve  | COSE `crv` | Description                                                  |
+| ------ | ---------- | ------------------------------------------------------------ |
+| X25519 | 4 | The underlying curve is actually `Curve25519`, however when used in the context of Diffie-Hellman the identifier of `X25519` is used. Key type OKP (`kty` 1). |
+| P-384  | 2 | NIST defined P-384 elliptic curve. Key type EC2 (`kty` 2). |
+| P-256  | 1 | NIST defined P-256 elliptic curve - deprecated in favor of P-384. Key type EC2 (`kty` 2). |
+| P-521  | 3 | NIST defined P-521 elliptic curve. Optional. Key type EC2 (`kty` 2). |
+
+Ephemeral EC2 keys MUST include the y-coordinate as a byte string (point compression is not used).
 
 The keys used to sign authcrypt messages are listed in [Message Signing](#algorithms).
 
-For content encryption of the message, DIDComm inherits the implementation definitions from [JSON Web Algorithms](https://datatracker.ietf.org/doc/html/rfc7518#section-5.1) for AES 256-bit keys.
-In addition, DIDComm defines optional implementation usage of the draft [XC20P](https://tools.ietf.org/id/draft-amringer-jose-chacha-02.html) algorithm.
+To prevent invalid curve and weak point attacks, implementations that decrypt messages from a NIST curve MUST verify that the received ephemeral public key is on the curve in question. This check may already be done by some COSE libraries, but developers should not assume this is the case. See [this explanation](http://blog.intothesymmetry.com/2017/03/critical-vulnerability-in-json-web.html) of the risk, and [this practical guide](https://neilmadden.blog/2017/05/17/so-how-do-you-validate-nist-ecdh-public-keys/) for how to perform the verification correctly. 
 
-To prevent invalid curve and weak point attacks, implementations that decrypt messages from a NIST curve MUST verify that the received public key (contained in the JWE protected header) is on the curve in question. This check may already be done by some JOSE libraries, but developers should not assume this is the case. See [this explanation](http://blog.intothesymmetry.com/2017/03/critical-vulnerability-in-json-web.html) of the risk, and [this practical guide](https://neilmadden.blog/2017/05/17/so-how-do-you-validate-nist-ecdh-public-keys/) for how to perform the verification correctly. 
+| Algorithm | COSE `alg` | Description | Requirements |
+| --------- | ---------- | ----------- | ------------ |
+| A256GCM   | 3  | AES-GCM with a 256 bit key and a 96 bit nonce | Required |
+| ChaCha20/Poly1305 | 24 | ChaCha20/Poly1305 with a 256 bit key and a 96 bit nonce | Optional |
 
-| Algorithm(JWA) | Description                | Authcrypt/Anoncrypt            | Requirements                   |
-| -------------- | -------------------------- |------------------------------- |------------------------------- |
-| A256CBC-HS512  | AES256-CBC + HMAC-SHA512 with a 512 bit key | Authcrypt/Anoncrypt | Required |
-| A256GCM        | AES256-GCM with a 256 bit key | Anoncrypt | Recommended |
-| XC20P          | XChaCha20Poly1305 with a 256 bit key | Anoncrypt | Optional |
+Both algorithms may be used for anoncrypt and authcrypt.
 
-Authcrypt requires `A256CBC-HS512` because its HMAC authentication tag commits the ciphertext to a single content encryption key. With a non-committing algorithm such as AES-GCM or XChaCha20-Poly1305, a malicious sender could construct one signed ciphertext that decrypts to different plaintexts under different content encryption keys, and wrap a different key for each recipient.
-
-Implementations MUST choose nonces securely.
+Implementations MUST choose nonces securely. Since every message uses a fresh randomly generated CEK, a randomly generated nonce is sufficient.
 
 #### Key Wrapping Algorithms
 
-| KW Algorithm    | Curve (epk crv) | key type (epk kty) | Description                                                  |
-| --------------- | --------------- | ------------------ | ------------------------------------------------------------ |
-| ECDH-ES+A256KW  | P-256           | EC                 | ECDH-ES key wrapping using key with NIST defined P-256 elliptic curve to create a 256 bits key as defined in [RFC 7518](https://tools.ietf.org/html/rfc7518#section-4.6.2)                                                                                  |
-| ECDH-ES+A256KW  | P-384           | EC                 | ECDH-ES key wrapping using key with NIST defined P-384 elliptic curve to create a 256 bits key as defined in [RFC 7518](https://tools.ietf.org/html/rfc7518#section-4.6.2)                                                                                  |
-| ECDH-ES+A256KW  | P-521           | EC                 | ECDH-ES key wrapping using key with NIST defined P-521 elliptic curve to create a 512 bits key as defined in [RFC 7518](https://tools.ietf.org/html/rfc7518#section-4.6.2)                                                                                  |
-| ECDH-ES+A256KW  | X25519          | OKP                | ECDH-ES with X25519 ([RFC 7748 section 5](https://tools.ietf.org/html/rfc7748#section-5)) to create a 256 bits key. The underlying curve is actually `Curve25519`, however when used in the context of Diffie-Hellman the identifier of `X25519` is used |
+| KW Algorithm      | COSE `alg` | Description |
+| ----------------- | ---------- | ----------- |
+| ECDH-ES + A256KW  | -31 | ECDH ephemeral-static key agreement with HKDF-SHA-256, and AES Key Wrap with a 256 bit key, as defined in [RFC 9053, Section 6.4](https://www.rfc-editor.org/rfc/rfc9053#section-6.4), using any of the curves above. |
 
 #### Perfect Forward Secrecy
 
 The mapping of the Perfect Forward Secrecy concepts to DIDComm requires some discussion, due to the lack of a session construct. Please refer to the [DIDComm Guidebook](https://didcomm.org/book/v2/pfs) for details.
 
-Both anoncrypt and authcrypt encrypt each message using a fresh ephemeral key. Compromise of a sender's long-term signing key does not allow previously sent messages to be decrypted. Compromise of a recipient's `keyAgreement` key does allow messages previously sent to that key to be decrypted.
+Both anoncrypt and authcrypt encrypt each message using fresh ephemeral keys. Compromise of a sender's long-term signing key does not allow previously sent messages to be decrypted. Compromise of a recipient's `keyAgreement` key does allow messages previously sent to that key to be decrypted.
 
 #### Man in the Middle
 
@@ -137,7 +176,7 @@ DIDComm Messaging's guarantees with respect to man-in-the-middle attacks are eas
 
 #### Key IDs
 
-Keys used by DIDComm envelopes will probably be sourced from the DIDs exchanged between two agents. Recipient encryption keys are retrieved from the recipient DID document's `keyAgreement` verification relationship, and sender signing keys used by authcrypt are retrieved from the sender DID document's `authentication` verification relationship, as per the [DID Document Keys](https://identity.foundation/didcomm-messaging/spec/#did-document-keys) definition.
+Keys used by DIDComm envelopes will probably be sourced from the DIDs exchanged between two agents. Recipient encryption keys are retrieved from the recipient DID document's `keyAgreement` verification relationship, and sender signing keys used by authcrypt are retrieved from the sender DID document's `authentication` verification relationship, as per the [DID Document Keys](https://identity.foundation/didcomm-messaging/spec/#did-document-keys) definition. In COSE structures, key identifiers (`kid`, label `4`) are byte strings containing the UTF-8 encoding of the DID URL of the verification method.
 
 When Alice is preparing an authcrypt envelope intended for Bob, the packing process uses a key from the `authentication` section of Alice's DID document and the keys from the `keyAgreement` section of Bob's DID document.
 
@@ -164,7 +203,7 @@ Assuming Alice has a DID document with the following `authentication` definition
 }
 ```
 
-The envelope packing process would set the `skid` header of the plaintext and the `kid` of the JWS protected header to `did:example:123456789abcdefghi#keys-1`, and sign the envelope with the corresponding private key.
+The envelope packing process would set the `skid` header of the plaintext, and the `kid` of the countersignature protected header, to `did:example:123456789abcdefghi#keys-1`, and sign the envelope with the corresponding private key.
 
 Assuming she also has Bob's DID document which happens to include the following `keyAgreement` section:
 
@@ -185,31 +224,18 @@ Assuming she also has Bob's DID document which happens to include the following 
 }
 ```
 
-Unless previously coordinated in a layer above DIDComm, the default recipients of the envelope SHOULD include all the `keyAgreement` entries representing Bob. This allows Bob to decrypt his messages on any device he controls, without sharing keys across his devices. The corresponding `kid` header for this recipient MUST have a DID URL pointing to a corresponding verification method in the DID document. This verification method MUST be associated with the `keyAgreement` verification relationship and the verification material MUST be retrieved from the DID document to execute the ECDH-ES key derivation for content key wrapping.
+Unless previously coordinated in a layer above DIDComm, the default recipients of the envelope SHOULD include all the `keyAgreement` entries representing Bob. This allows Bob to decrypt his messages on any device he controls, without sharing keys across his devices. The corresponding `kid` header for this recipient MUST be a DID URL pointing to a corresponding verification method in the DID document. This verification method MUST be associated with the `keyAgreement` verification relationship and the verification material MUST be retrieved from the DID document to execute the ECDH-ES key agreement for content key wrapping.
 
-When Bob receives an authcrypt envelope, the unpacking process on his end resolves the JWS `kid` value using the `authentication` section of Alice's DID document in order to obtain her public key, and verifies the signature. It then decrypts the JWE using the private key matching one of the `recipients` entries, and checks that the `skid` header of the plaintext matches the JWS `kid`. See [Authcrypt Verification](#authcrypt-verification).
+When Bob receives an authcrypt envelope, the unpacking process on his end resolves the countersignature `kid` using the `authentication` section of Alice's DID document in order to obtain her public key, and verifies the countersignature. It then decrypts the COSE_Encrypt structure using the private key matching one of the `recipients` entries, and checks that the `skid` header of the plaintext matches the countersignature `kid`. See [Authcrypt Verification](#authcrypt-verification).
 
 #### Protecting the Sender Identity
 
-An authcrypt envelope necessarily reveals the key identifier of its sender (the JWS `kid`), and carries a signature that anyone holding the envelope can verify. Any party that observes an authcrypt envelope, including a mediator that receives it as the payload of a `forward` message, can therefore learn the identity of the sender and prove that the sender sent a message to the identified recipients. In the case of communication between public DIDs, this allows outside parties to directly correlate the sender of an encrypted message to a known identity.
+An authcrypt envelope necessarily reveals the key identifier of its sender (the countersignature `kid`), and carries a signature that anyone holding the envelope can verify. Any party that observes an authcrypt envelope, including a mediator that receives it as the payload of a `forward` message, can therefore learn the identity of the sender and prove that the sender sent a message to the identified recipients. In the case of communication between public DIDs, this allows outside parties to directly correlate the sender of an encrypted message to a known identity.
 
 If two communicating parties establish single-purpose DIDs (e.g., peer DIDs) for secure communication, then the correlation to any publicly known identities may be limited, although multiple messages referencing the same DIDs will still provide an opportunity for correlation.
 
 A layer of anonymous encryption may be applied around an authcrypt envelope, encrypted to the same recipient, obscuring the sender's identity and signature from all but that recipient. This anoncrypt(authcrypt(plaintext)) combination SHOULD be used whenever the authcrypt envelope will pass through any party, including a mediator, that should not learn the identity of the sender. The anonymous encryption applied to `forward` messages for mediators protects the envelope from network observers, but not from the mediator that unwraps it.
 
-#### ECDH-ES key wrapping and common protected headers
-
-Anoncrypt JWEs, including the JWE inside an authcrypt envelope, MUST use common `epk`, `apv` and `alg` headers for all recipient keys. They MUST be set in the `protected` JWE section. These headers are defined as follows:
-
-* `epk`: generated once for all recipient keys. It MUST be of the same type and curve as all recipient keys, since key agreement requires both keys to be on the same curve.
-  - Example: `"epk": {"kty": "EC","crv": "P-256","x": "BVDo69QfyXAdl6fbK6-QBYIsxv0CsNMtuDDVpMKgDYs","y": "G6bdoO2xblPHrKsAhef1dumrc0sChwyg7yTtTcfygHA"}`
-* `apv`: this represents the recipients' `kid` list. The list must be alphanumerically sorted, `kid` values will then be concatenated with a `.` and the final result MUST be base64 URL (no padding) encoding of the SHA256 hash of concatenated list. 
-* `alg`: this is the key wrapping algorithm, ie: `ECDH-ES+A256KW`.
-
-Recipients MUST verify that `apv` matches the `kid` values in `recipients`.
-
-The `apu` and `skid` headers MUST NOT be present. The sender of an authcrypt message is identified by the signature, not by the JWE.
-
 #### Examples
 
-While the details of encrypting a JWM into a JWE are included in the [JWM spec](https://tools.ietf.org/html/draft-looker-jwm-01), a few examples are included here for clarity. See [Appendix C.3](#c3-didcomm-encrypted-messages) for anoncrypt examples and [Appendix C.4](#c4-didcomm-authcrypt-messages) for authcrypt examples.
+See [Appendix C.3](#c3-didcomm-encrypted-messages) for anoncrypt examples and [Appendix C.4](#c4-didcomm-authcrypt-messages) for authcrypt examples.

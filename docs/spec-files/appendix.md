@@ -337,266 +337,738 @@ This section defines the recipient DIDDoc.
 
 ### Appendix C. Test Vectors 
 
-This section provides the test vectors. The following the test vectors might be used to validate implementations of DIDComm Messaging. The test vectors use private keys defined in the [Appendix A](#appendix-a-secrets-for-test-vectors) and public keys defined in the [Appendix B](#appendix-b-diddocs-for-test-vectors). 
+This section provides the test vectors. The following the test vectors might be used to validate implementations of DIDComm Messaging. The test vectors use private keys defined in the [Appendix A](#appendix-a-secrets-for-test-vectors) and public keys defined in the [Appendix B](#appendix-b-diddocs-for-test-vectors). In COSE structures, key identifiers (`kid`) are byte strings containing the UTF-8 encoding of the key's DID URL.
+
+Each example is shown in [CBOR diagnostic notation](https://www.rfc-editor.org/rfc/rfc8949#section-8), followed by its exact encoding in hexadecimal. In diagnostic notation, `<< ... >>` denotes a byte string containing the encoding of the enclosed CBOR data item, and `'...'` denotes a byte string containing the enclosed ASCII text. Every encoding, including those inside byte strings, conforms to [Encoding](#encoding). Signatures using ECDSA (ES256, ES256K) and all encryptions use random values, so implementations will not reproduce these encodings exactly, but MUST be able to verify and decrypt them.
 
 #### C.1. DIDComm Plaintext Messages
 
-The following example defines DIDComm Plaintext message. The message is used for DIDComm Signed Messages and DIDComm Encrypted Messages. 
+The following example defines a DIDComm plaintext message, shown in its [JSON View](#json-view). The message is used for DIDComm Signed Messages and anoncrypt DIDComm Encrypted Messages.
 
 ```json
 {
    "id":"1234567890",
-   "type":"https://example.com/protocols/lets_do_lunch/1.0/proposal",
-   "from":"did:example:alice",
    "to":[
       "did:example:bob"
    ],
-   "created_time":1516269022,
-   "expires_time":1516385931,
    "body":{
       "messagespecificattribute":"and its value"
-   }
+   },
+   "from":"did:example:alice",
+   "type":"https://example.com/protocols/lets_do_lunch/1.0/proposal",
+   "created_time":1516269022,
+   "expires_time":1516385931
 }
 ```
 
-#### C.2 DIDComm Signed Messages
+Encoded (203 bytes):
 
-This section provides examples for DIDComm Signed Messages. Examples sign [DIDComm Plaintext Message](#c1-didcomm-plaintext-messages).
+```text
+a76269646a3132333435363738393062746f816f6469643a6578616d706c653a
+626f6264626f6479a178186d6573736167657370656369666963617474726962
+7574656d616e64206974732076616c75656466726f6d716469643a6578616d70
+6c653a616c6963656474797065783868747470733a2f2f6578616d706c652e63
+6f6d2f70726f746f636f6c732f6c6574735f646f5f6c756e63682f312e302f70
+726f706f73616c6c637265617465645f74696d651a5a606dde6c657870697265
+735f74696d651a5a62368b
+```
 
-This example uses EdDSA digital signature with a curve Ed25519.
+Authcrypt requires the plaintext to carry the sender's signing key identifier in the `skid` header. The following plaintext is encrypted in the first and third authcrypt examples in [C.4](#c4-didcomm-authcrypt-messages). The second authcrypt example uses the same plaintext, with `skid` set to `did:example:alice#key-2`.
 
 ```json
 {
-   "payload":"eyJpZCI6IjEyMzQ1Njc4OTAiLCJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLXBsYWluK2pzb24iLCJ0eXBlIjoiaHR0cDovL2V4YW1wbGUuY29tL3Byb3RvY29scy9sZXRzX2RvX2x1bmNoLzEuMC9wcm9wb3NhbCIsImZyb20iOiJkaWQ6ZXhhbXBsZTphbGljZSIsInRvIjpbImRpZDpleGFtcGxlOmJvYiJdLCJjcmVhdGVkX3RpbWUiOjE1MTYyNjkwMjIsImV4cGlyZXNfdGltZSI6MTUxNjM4NTkzMSwiYm9keSI6eyJtZXNzYWdlc3BlY2lmaWNhdHRyaWJ1dGUiOiJhbmQgaXRzIHZhbHVlIn19",
-   "signatures":[
-      {
-         "protected":"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLXNpZ25lZCtqc29uIiwiYWxnIjoiRWREU0EifQ",
-         "signature":"FW33NnvOHV0Ted9-F7GZbkia-vYAfBKtH4oBxbrttWAhBZ6UFJMxcGjL3lwOl4YohI3kyyd08LHPWNMgP2EVCQ",
-         "header":{
-            "kid":"did:example:alice#key-1"
-         }
-      }
-   ]
+   "id":"1234567890",
+   "to":[
+      "did:example:bob"
+   ],
+   "body":{
+      "messagespecificattribute":"and its value"
+   },
+   "from":"did:example:alice",
+   "skid":"did:example:alice#key-1",
+   "type":"https://example.com/protocols/lets_do_lunch/1.0/proposal",
+   "created_time":1516269022,
+   "expires_time":1516385931
 }
 ```
 
-This example uses ES256 digital signature.
+Encoded (232 bytes):
 
-```json
-{
-   "payload":"eyJpZCI6IjEyMzQ1Njc4OTAiLCJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLXBsYWluK2pzb24iLCJ0eXBlIjoiaHR0cDovL2V4YW1wbGUuY29tL3Byb3RvY29scy9sZXRzX2RvX2x1bmNoLzEuMC9wcm9wb3NhbCIsImZyb20iOiJkaWQ6ZXhhbXBsZTphbGljZSIsInRvIjpbImRpZDpleGFtcGxlOmJvYiJdLCJjcmVhdGVkX3RpbWUiOjE1MTYyNjkwMjIsImV4cGlyZXNfdGltZSI6MTUxNjM4NTkzMSwiYm9keSI6eyJtZXNzYWdlc3BlY2lmaWNhdHRyaWJ1dGUiOiJhbmQgaXRzIHZhbHVlIn19",
-   "signatures":[
-      {
-         "protected":"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLXNpZ25lZCtqc29uIiwiYWxnIjoiRVMyNTYifQ",
-         "signature":"gcW3lVifhyR48mLHbbpnGZQuziskR5-wXf6IoBlpa9SzERfSG9I7oQ9pssmHZwbvJvyMvxskpH5oudw1W3X5Qg",
-         "header":{
-            "kid":"did:example:alice#key-2"
-         }
-      }
-   ]
-}
+```text
+a86269646a3132333435363738393062746f816f6469643a6578616d706c653a
+626f6264626f6479a178186d6573736167657370656369666963617474726962
+7574656d616e64206974732076616c75656466726f6d716469643a6578616d70
+6c653a616c69636564736b6964776469643a6578616d706c653a616c69636523
+6b65792d316474797065783868747470733a2f2f6578616d706c652e636f6d2f
+70726f746f636f6c732f6c6574735f646f5f6c756e63682f312e302f70726f70
+6f73616c6c637265617465645f74696d651a5a606dde6c657870697265735f74
+696d651a5a62368b
 ```
 
-This example uses ES256K digital signature.
+#### C.2. DIDComm Signed Messages
 
-```json
-{
-   "payload":"eyJpZCI6IjEyMzQ1Njc4OTAiLCJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLXBsYWluK2pzb24iLCJ0eXBlIjoiaHR0cDovL2V4YW1wbGUuY29tL3Byb3RvY29scy9sZXRzX2RvX2x1bmNoLzEuMC9wcm9wb3NhbCIsImZyb20iOiJkaWQ6ZXhhbXBsZTphbGljZSIsInRvIjpbImRpZDpleGFtcGxlOmJvYiJdLCJjcmVhdGVkX3RpbWUiOjE1MTYyNjkwMjIsImV4cGlyZXNfdGltZSI6MTUxNjM4NTkzMSwiYm9keSI6eyJtZXNzYWdlc3BlY2lmaWNhdHRyaWJ1dGUiOiJhbmQgaXRzIHZhbHVlIn19",
-   "signatures":[
-      {
-         "protected":"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLXNpZ25lZCtqc29uIiwiYWxnIjoiRVMyNTZLIn0",
-         "signature":"EGjhIcts6tqiJgqtxaTiTY3EUvL-_rLjn9lxaZ4eRUwa1-CS1nknZoyJWbyY5NQnUafWh5nvCtQpdpMyzH3blw",
-         "header":{
-            "kid":"did:example:alice#key-3"
-         }
-      }
-   ]
-}
+This section provides examples for DIDComm Signed Messages. Examples sign the [DIDComm Plaintext Message](#c1-didcomm-plaintext-messages).
+
+This example uses EdDSA (key `did:example:alice#key-1`), and is deterministic (338 bytes).
+
+```text
+18([
+  << {
+    1: -8,
+    4: 'did:example:alice#key-1',
+    16: "application/didcomm-signed+cbor"
+  } >>,
+  {},
+  << {
+    "id": "1234567890",
+    "to": [
+      "did:example:bob"
+    ],
+    "body": {
+      "messagespecificattribute": "and its value"
+    },
+    "from": "did:example:alice",
+    "type": "https://example.com/protocols/lets_do_lunch/1.0/proposal",
+    "created_time": 1516269022,
+    "expires_time": 1516385931
+  } >>,
+  h'40dad8d9f452bcc1e444db277bacfc631562a2669bfcca256b454d513c6bfb1d78597a99e9f80a7822eb82e6b00f28223c2f152e2524c58255f71b7f87fb0806'
+])
+```
+
+Encoded:
+
+```text
+d284583ea3012704576469643a6578616d706c653a616c696365236b65792d31
+10781f6170706c69636174696f6e2f646964636f6d6d2d7369676e65642b6362
+6f72a058cba76269646a3132333435363738393062746f816f6469643a657861
+6d706c653a626f6264626f6479a178186d657373616765737065636966696361
+74747269627574656d616e64206974732076616c75656466726f6d716469643a
+6578616d706c653a616c6963656474797065783868747470733a2f2f6578616d
+706c652e636f6d2f70726f746f636f6c732f6c6574735f646f5f6c756e63682f
+312e302f70726f706f73616c6c637265617465645f74696d651a5a606dde6c65
+7870697265735f74696d651a5a62368b584040dad8d9f452bcc1e444db277bac
+fc631562a2669bfcca256b454d513c6bfb1d78597a99e9f80a7822eb82e6b00f
+28223c2f152e2524c58255f71b7f87fb0806
+```
+
+This example uses ES256 (key `did:example:alice#key-2`) (338 bytes).
+
+```text
+18([
+  << {
+    1: -7,
+    4: 'did:example:alice#key-2',
+    16: "application/didcomm-signed+cbor"
+  } >>,
+  {},
+  << {
+    "id": "1234567890",
+    "to": [
+      "did:example:bob"
+    ],
+    "body": {
+      "messagespecificattribute": "and its value"
+    },
+    "from": "did:example:alice",
+    "type": "https://example.com/protocols/lets_do_lunch/1.0/proposal",
+    "created_time": 1516269022,
+    "expires_time": 1516385931
+  } >>,
+  h'8127ec9fbfa663f8307e3692499dffd88d68a1de526bc651f898537f46b9509a5f99db16811b834989a83b1d1273bb36fcc9554984417509291236594c65ed32'
+])
+```
+
+Encoded:
+
+```text
+d284583ea3012604576469643a6578616d706c653a616c696365236b65792d32
+10781f6170706c69636174696f6e2f646964636f6d6d2d7369676e65642b6362
+6f72a058cba76269646a3132333435363738393062746f816f6469643a657861
+6d706c653a626f6264626f6479a178186d657373616765737065636966696361
+74747269627574656d616e64206974732076616c75656466726f6d716469643a
+6578616d706c653a616c6963656474797065783868747470733a2f2f6578616d
+706c652e636f6d2f70726f746f636f6c732f6c6574735f646f5f6c756e63682f
+312e302f70726f706f73616c6c637265617465645f74696d651a5a606dde6c65
+7870697265735f74696d651a5a62368b58408127ec9fbfa663f8307e3692499d
+ffd88d68a1de526bc651f898537f46b9509a5f99db16811b834989a83b1d1273
+bb36fcc9554984417509291236594c65ed32
+```
+
+This example uses ES256K (key `did:example:alice#key-3`) (339 bytes).
+
+```text
+18([
+  << {
+    1: -47,
+    4: 'did:example:alice#key-3',
+    16: "application/didcomm-signed+cbor"
+  } >>,
+  {},
+  << {
+    "id": "1234567890",
+    "to": [
+      "did:example:bob"
+    ],
+    "body": {
+      "messagespecificattribute": "and its value"
+    },
+    "from": "did:example:alice",
+    "type": "https://example.com/protocols/lets_do_lunch/1.0/proposal",
+    "created_time": 1516269022,
+    "expires_time": 1516385931
+  } >>,
+  h'6ef088c69e4a07e8807887f4ef6f0a1f19a41ace0446ad2140083068e10b96d44eff0d77f7d0e1fe41ca3b3317ede6af316fd8bb5e9144820515df458a60910d'
+])
+```
+
+Encoded:
+
+```text
+d284583fa301382e04576469643a6578616d706c653a616c696365236b65792d
+3310781f6170706c69636174696f6e2f646964636f6d6d2d7369676e65642b63
+626f72a058cba76269646a3132333435363738393062746f816f6469643a6578
+616d706c653a626f6264626f6479a178186d6573736167657370656369666963
+6174747269627574656d616e64206974732076616c75656466726f6d71646964
+3a6578616d706c653a616c6963656474797065783868747470733a2f2f657861
+6d706c652e636f6d2f70726f746f636f6c732f6c6574735f646f5f6c756e6368
+2f312e302f70726f706f73616c6c637265617465645f74696d651a5a606dde6c
+657870697265735f74696d651a5a62368b58406ef088c69e4a07e8807887f4ef
+6f0a1f19a41ace0446ad2140083068e10b96d44eff0d77f7d0e1fe41ca3b3317
+ede6af316fd8bb5e9144820515df458a60910d
 ```
 
 #### C.3. DIDComm Encrypted Messages
 
-This section provides examples for DIDComm Encrypted Messages. Examples encrypt the [DIDComm Plaintext Message](#c1-didcomm-plaintext-messages).
+This section provides examples of anoncrypt messages. Examples encrypt the [DIDComm Plaintext Message](#c1-didcomm-plaintext-messages).
 
-This example uses ECDH-ES key wrapping algorithm using key with X25519 elliptic curve and XC20P for content encryption of the message.
+This example uses ECDH-ES + A256KW to Bob's three X25519 keys, and A256GCM for content encryption (684 bytes).
 
-```json
-{
-   "ciphertext":"KWS7gJU7TbyJlcT9dPkCw-ohNigGaHSukR9MUqFM0THbCTCNkY-g5tahBFyszlKIKXs7qOtqzYyWbPou2q77XlAeYs93IhF6NvaIjyNqYklvj-OtJt9W2Pj5CLOMdsR0C30wchGoXd6wEQZY4ttbzpxYznqPmJ0b9KW6ZP-l4_DSRYe9B-1oSWMNmqMPwluKbtguC-riy356Xbu2C9ShfWmpmjz1HyJWQhZfczuwkWWlE63g26FMskIZZd_jGpEhPFHKUXCFwbuiw_Iy3R0BIzmXXdK_w7PZMMPbaxssl2UeJmLQgCAP8j8TukxV96EKa6rGgULvlo7qibjJqsS5j03bnbxkuxwbfyu3OxwgVzFWlyHbUH6p",
-   "protected":"eyJlcGsiOnsia3R5IjoiT0tQIiwiY3J2IjoiWDI1NTE5IiwieCI6IkpIanNtSVJaQWFCMHpSR193TlhMVjJyUGdnRjAwaGRIYlc1cmo4ZzBJMjQifSwiYXB2IjoiTmNzdUFuclJmUEs2OUEtcmtaMEw5WFdVRzRqTXZOQzNaZzc0QlB6NTNQQSIsInR5cCI6ImFwcGxpY2F0aW9uL2RpZGNvbW0tZW5jcnlwdGVkK2pzb24iLCJlbmMiOiJYQzIwUCIsImFsZyI6IkVDREgtRVMrQTI1NktXIn0",
-   "recipients":[
+```text
+96([
+  << {
+    1: 3,
+    5: h'ba19d78160d9750eceaf06e9',
+    16: "application/didcomm-encrypted+cbor",
+    "rcpt": h'35cb2e027ad17cf2baf40fab919d0bf575941b88ccbcd0b7660ef804fcf9dcf0'
+  } >>,
+  {},
+  h'e8b79ac3a65c6f89916e395d61d6cfabdbedafa06d161b34f5887728fdd89e6849d3e9f3464c6c7b1614b08ed1a6ea052b866528976dfcead234a87582f980fd34b781ed33d867440b36705bcd6bbceba3efef262f6b61cc73f98139ec31c6a54e9093a7f13edc0674f92db76702ee0fb697d6726135ab74e2661501cfaebb89c57d7f9a852efdd64c7e03b478b5b490e2b7a6fa5c586a7f770abcc582ce11298237e72a08bf5d0e6cd2cd40557b293595c249bbd2068078a27c28f0d7e1bdd42d8bb7261e76ec8a1268202d08563e77b69fcb0ee6064d74452e3d',
+  [
+    [
+      << {
+        1: -31
+      } >>,
       {
-         "encrypted_key":"3n1olyBR3nY7ZGAprOx-b7wYAKza6cvOYjNwVg3miTnbLwPP_FmE1A",
-         "header":{
-            "kid":"did:example:bob#key-x25519-1"
-         }
+        4: 'did:example:bob#key-x25519-1',
+        -1: {
+          1: 1,
+          -1: 4,
+          -2: h'48572d514e1daa40ce2fb7ef2b33f5f49e8944a32a03cfe10f48297fd639911a'
+        }
       },
+      h'42d91cbd31da49df86087bea44e24e26dd9ebe6c843540b66a8f2d49d99d0964887f706a9e534ab6'
+    ],
+    [
+      << {
+        1: -31
+      } >>,
       {
-         "encrypted_key":"j5eSzn3kCrIkhQAWPnEwrFPMW6hG0zF_y37gUvvc5gvlzsuNX4hXrQ",
-         "header":{
-            "kid":"did:example:bob#key-x25519-2"
-         }
+        4: 'did:example:bob#key-x25519-2',
+        -1: {
+          1: 1,
+          -1: 4,
+          -2: h'2f6954073b7b306785da9a73f0e4d17a318d92de761727533f895083fccef672'
+        }
       },
+      h'7b2d3d28eba787bcf84689a2091b07b1b404c42776ce9634c9bc84ffb707b96d4c44d4d61963f222'
+    ],
+    [
+      << {
+        1: -31
+      } >>,
       {
-         "encrypted_key":"TEWlqlq-ao7Lbynf0oZYhxs7ZB39SUWBCK4qjqQqfeItfwmNyDm73A",
-         "header":{
-            "kid":"did:example:bob#key-x25519-3"
-         }
-      }
-   ],
-   "tag":"6ylC_iAs4JvDQzXeY6MuYQ",
-   "iv":"ESpmcyGiZpRjc5urDela21TOOTW8Wqd1"
-}
+        4: 'did:example:bob#key-x25519-3',
+        -1: {
+          1: 1,
+          -1: 4,
+          -2: h'0a5be24a3ffaa9fd2983b92888fefabdb10954b342e46828445dd496e41d712c'
+        }
+      },
+      h'd7829be44c00be3fa3a18b21273dedb598a1d2cc835ce693d8dc58b3f9925e09c22842b2675f7aac'
+    ]
+  ]
+])
 ```
 
-This example uses ECDH-ES key wrapping algorithm using key with NIST defined P-384 elliptic curve and A256CBC-HS512 for content encryption of the message.
+Encoded:
 
-```json
-{
-   "ciphertext":"HPnc9w7jK0T73Spifq_dcVJnONbT9MZ9oorDJFEBJAfmwYRqvs1rKue-udrNLTTH0qjjbeuji01xPRF5JiWyy-gSMX4LHdLhPxHxjjQCTkThY0kapofU85EjLPlI4ytbHiGcrPIezqCun4iDkmb50pwiLvL7XY1Ht6zPUUdhiV6qWoPP4qeY_8pfH74Q5u7K4TQ0uU3KP8CVZQuafrkOBbqbqpJV-lWpWIKxil44f1IT_GeIpkWvmkYxTa1MxpYBgOYa5_AUxYBumcIFP-b6g7GQUbN-1SOoP76EzxZU_louspzQ2HdEH1TzXw2LKclN8GdxD7kB0H6lZbZLT3ScDzSVSbvO1w1fXHXOeOzywuAcismmoEXQGbWZm7wJJJ2r",
-   "protected":"eyJlcGsiOnsia3R5IjoiRUMiLCJjcnYiOiJQLTM4NCIsIngiOiIxNjFhZ0dlYWhHZW1IZ25qSG1RX0JfU09OeUJWZzhWTGRoVGdWNVc1NFZiYWJ5bGxpc3NuWjZXNzc5SW9VcUtyIiwieSI6ImNDZXFlRmdvYm9fY1ItWTRUc1pCWlg4dTNCa2l5TnMyYi12ZHFPcU9MeUNuVmdPMmpvN25zQV9JQzNhbnQ5T1gifSwiYXB2IjoiTEpBOUVva3M1dGFtVUZWQmFsTXdCaEo2RGtEY0o4SEs0U2xYWldxRHFubyIsInR5cCI6ImFwcGxpY2F0aW9uL2RpZGNvbW0tZW5jcnlwdGVkK2pzb24iLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYWxnIjoiRUNESC1FUytBMjU2S1cifQ",
-   "recipients":[
-      {
-         "encrypted_key":"SlyWCiOaHMMH9CqSs2CHpRd2XwbueZ1-MfYgKVepXWpgmTgtsgNOAaYwV5pxK3D67HV51F-vLBFlAHke7RYp_GeGDFYhAf5s",
-         "header":{
-            "kid":"did:example:bob#key-p384-1"
-         }
-      },
-      {
-         "encrypted_key":"5e7ChtaRgIlV4yS4NSD7kEo0iJfFmL_BFgRh3clDKBG_QoPd1eOtFlTxFJh-spE0khoaw8vEEYTcQIg4ReeFT3uQ8aayz1oY",
-         "header":{
-            "kid":"did:example:bob#key-p384-2"
-         }
-      }
-   ],
-   "tag":"bkodXkuuwRbqksnQNsCM2YLy9f0v0xNgnhSUAoFGtmE",
-   "iv":"aE1XaH767m7LY0JTN7RsAA"
-}
+```text
+d86084585da40103054cba19d78160d9750eceaf06e91078226170706c696361
+74696f6e2f646964636f6d6d2d656e637279707465642b63626f726472637074
+582035cb2e027ad17cf2baf40fab919d0bf575941b88ccbcd0b7660ef804fcf9
+dcf0a058dbe8b79ac3a65c6f89916e395d61d6cfabdbedafa06d161b34f58877
+28fdd89e6849d3e9f3464c6c7b1614b08ed1a6ea052b866528976dfcead234a8
+7582f980fd34b781ed33d867440b36705bcd6bbceba3efef262f6b61cc73f981
+39ec31c6a54e9093a7f13edc0674f92db76702ee0fb697d6726135ab74e26615
+01cfaebb89c57d7f9a852efdd64c7e03b478b5b490e2b7a6fa5c586a7f770abc
+c582ce11298237e72a08bf5d0e6cd2cd40557b293595c249bbd2068078a27c28
+f0d7e1bdd42d8bb7261e76ec8a1268202d08563e77b69fcb0ee6064d74452e3d
+838344a101381ea204581c6469643a6578616d706c653a626f62236b65792d78
+32353531392d3120a30101200421582048572d514e1daa40ce2fb7ef2b33f5f4
+9e8944a32a03cfe10f48297fd639911a582842d91cbd31da49df86087bea44e2
+4e26dd9ebe6c843540b66a8f2d49d99d0964887f706a9e534ab68344a101381e
+a204581c6469643a6578616d706c653a626f62236b65792d7832353531392d32
+20a3010120042158202f6954073b7b306785da9a73f0e4d17a318d92de761727
+533f895083fccef67258287b2d3d28eba787bcf84689a2091b07b1b404c42776
+ce9634c9bc84ffb707b96d4c44d4d61963f2228344a101381ea204581c646964
+3a6578616d706c653a626f62236b65792d7832353531392d3320a30101200421
+58200a5be24a3ffaa9fd2983b92888fefabdb10954b342e46828445dd496e41d
+712c5828d7829be44c00be3fa3a18b21273dedb598a1d2cc835ce693d8dc58b3
+f9925e09c22842b2675f7aac
 ```
 
-This example uses ECDH-ES key wrapping algorithm using key with NIST defined P-521 elliptic curve and A256GCM for content encryption of the message.
+This example uses ECDH-ES + A256KW to Bob's two P-384 keys, and A256GCM for content encryption (693 bytes).
 
-```json
-{
-   "ciphertext":"mxnFl4s8FRsIJIBVcRLv4gj4ru5R0H3BdvyBWwXV3ILhtl_moqzx9COINGomP4ueuApuY5xdMDvRHm2mLo6N-763wjNSjAibNrqVZC-EG24jjYk7RPZ26fEW4z87LHuLTicYCD4yHqilRbRgbOCT0Db5221Kec0HDZTXLzBqVwC2UMyDF4QT6Uz3fE4f_6BXTwjD-sEgM67wWTiWbDJ3Q6WyaOL3W4ukYANDuAR05-SXVehnd3WR0FOg1hVcNRao5ekyWZw4Z2ekEB1JRof3Lh6uq46K0KXpe9Pc64UzAxEID93SoJ0EaV_Sei8CXw2aJFmZUuCf8YISWKUz6QZxRvFKUfYeflldUm9U2tY96RicWgUhuXgv",
-   "protected":"eyJlcGsiOnsia3R5IjoiRUMiLCJjcnYiOiJQLTUyMSIsIngiOiJBRWtrc09abW1oZkZYdU90MHMybVdFYlVybVQ3OXc1SFRwUm9TLTZZNXpkYlk5T0I5b2RHb2hDYm1PeGpqY2VhWUU5ZnNaX3RaNmdpTGFBNUFEUnBrWE5VIiwieSI6IkFDaWJnLXZEMmFHVEpHbzlmRUl6Q1dXT2hSVUlObFg3Q1hGSTJqeDlKVDZmTzJfMGZ3SzM2WTctNHNUZTRpRVVSaHlnU1hQOW9TVFczTkdZTXVDMWlPQ3AifSwiYXB2IjoiR09lbzc2eW02TkNnOVdXTUVZZlcwZVZEVDU2Njh6RWhsMnVBSVctRS1IRSIsInR5cCI6ImFwcGxpY2F0aW9uL2RpZGNvbW0tZW5jcnlwdGVkK2pzb24iLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiRUNESC1FUytBMjU2S1cifQ",
-   "recipients":[
+```text
+96([
+  << {
+    1: 3,
+    5: h'5e0a7a4619c7180c69faabd6',
+    16: "application/didcomm-encrypted+cbor",
+    "rcpt": h'2c903d12892ce6d6a65055416a533006127a0e40dc27c1cae12957656a83aa7a'
+  } >>,
+  {},
+  h'cd4fc1fd6e16876b975aaa149a46d7612dfe96a8a93d29bdd1cfffee4afc7d1f49fa61b74aadd315d9e97cfa0ef9c115cb1e2638f8cf0e90c8eec9b694173c37f5bb60aee8cff38a9e5a0685518f0c43acc1e1077323554b26b87a8dd8ae514ecbc3f08007a871aeed43c304ee0e2ed8e38daf52178f043a2c5b987ebf9ccd36c8a4e686e3afa901cf8ce0e135f1c98e685eb3d1d09543d2cd56f9084909ed20de2f6e945d0123bf2595305148a29ae2fcd5e718682406ab55bf29d48c4ca652a2be0e9e7ee2ce73f91a65afdd79c4e58e62edc23f2c2ff73b359b',
+  [
+    [
+      << {
+        1: -31
+      } >>,
       {
-         "encrypted_key":"W4KOy5W88iPPsDEdhkJN2krZ2QAeDxOIxW-4B21H9q89SHWexocCrw",
-         "header":{
-            "kid":"did:example:bob#key-p521-1"
-         }
+        4: 'did:example:bob#key-p384-1',
+        -1: {
+          1: 2,
+          -1: 2,
+          -2: h'dc9335148b3e219a5e600f089ffeb7ab41ccf8940e70bcb86bb7d548156217a13d47ee2573d021f6735016b09c2e1b21',
+          -3: h'4867ab12074109897a8b06d6d5157ebe01add5832d27300b60e9d2943a9e9308bac10e32d4762e5243e7ead8e0cc6833'
+        }
       },
+      h'7244b8d7c802e534aa796e653c0daf78920236450b436e88c912a4d9a9882d4bff45171b01541598'
+    ],
+    [
+      << {
+        1: -31
+      } >>,
       {
-         "encrypted_key":"uxKPkF6-sIiEkdeJcUPJY4lvsRg_bvtLPIn7eIycxLJML2KM6-Llag",
-         "header":{
-            "kid":"did:example:bob#key-p521-2"
-         }
-      }
-   ],
-   "tag":"aPZeYfwht2Nx9mfURv3j3g",
-   "iv":"lGKCvg2xrvi8Qa_D"
-}
+        4: 'did:example:bob#key-p384-2',
+        -1: {
+          1: 2,
+          -1: 2,
+          -2: h'65399c6018130d157428fee6d3de904d74d597c934b1f209a73cb71c4a574289970dcc905b07fa9fcc32abc4490cd9dc',
+          -3: h'3509875fe4eebedf6b86100d6d2e3b7d0a1dfb2691ad65a8d67625051e3abb627793db2808a912535e3f7192053f74fe'
+        }
+      },
+      h'bf30b98148d22ba01b0714b2705756d914ec3ecbdb73663fc4f5107afd6d4860e50ef58dceb73e6d'
+    ]
+  ]
+])
 ```
 
-This example signs the [DIDComm Plaintext Message](#c1-didcomm-plaintext-messages) with EdDSA, producing the first [DIDComm Signed Message](#c2-didcomm-signed-messages) example, and then anoncrypts it (anoncrypt(sign(plaintext))) with ECDH-ES key wrapping algorithm using key with NIST defined P-256 elliptic curve and A256CBC-HS512 for content encryption of the message. The `cty` header of the JWE identifies the signed message inside.
+Encoded:
 
-```json
-{
-   "protected":"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiY3R5IjoiYXBwbGljYXRpb24vZGlkY29tbS1zaWduZWQranNvbiIsImFsZyI6IkVDREgtRVMrQTI1NktXIiwiZW5jIjoiQTI1NkNCQy1IUzUxMiIsImVwayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6Im1Dd1ZLcldXOWNUekphTVVsWVJVZzVGRW1TT09FRWRnamZwRTlPaVJGSXciLCJ5IjoiTDI1WUpGQWtBTmtZaTZVUVIzR25GclRUell0NzQwYnZxUUpTeDI1UmY3byJ9LCJhcHYiOiJ6LUxxcHZWWERiX3NHWW4zbWpRTHB1dTJDUUxld1l1Wm9UV09JWFBIM0ZNIn0",
-   "recipients":[
+```text
+d86084585da40103054c5e0a7a4619c7180c69faabd61078226170706c696361
+74696f6e2f646964636f6d6d2d656e637279707465642b63626f726472637074
+58202c903d12892ce6d6a65055416a533006127a0e40dc27c1cae12957656a83
+aa7aa058dbcd4fc1fd6e16876b975aaa149a46d7612dfe96a8a93d29bdd1cfff
+ee4afc7d1f49fa61b74aadd315d9e97cfa0ef9c115cb1e2638f8cf0e90c8eec9
+b694173c37f5bb60aee8cff38a9e5a0685518f0c43acc1e1077323554b26b87a
+8dd8ae514ecbc3f08007a871aeed43c304ee0e2ed8e38daf52178f043a2c5b98
+7ebf9ccd36c8a4e686e3afa901cf8ce0e135f1c98e685eb3d1d09543d2cd56f9
+084909ed20de2f6e945d0123bf2595305148a29ae2fcd5e718682406ab55bf29
+d48c4ca652a2be0e9e7ee2ce73f91a65afdd79c4e58e62edc23f2c2ff73b359b
+828344a101381ea204581a6469643a6578616d706c653a626f62236b65792d70
+3338342d3120a401022002215830dc9335148b3e219a5e600f089ffeb7ab41cc
+f8940e70bcb86bb7d548156217a13d47ee2573d021f6735016b09c2e1b212258
+304867ab12074109897a8b06d6d5157ebe01add5832d27300b60e9d2943a9e93
+08bac10e32d4762e5243e7ead8e0cc683358287244b8d7c802e534aa796e653c
+0daf78920236450b436e88c912a4d9a9882d4bff45171b015415988344a10138
+1ea204581a6469643a6578616d706c653a626f62236b65792d703338342d3220
+a40102200221583065399c6018130d157428fee6d3de904d74d597c934b1f209
+a73cb71c4a574289970dcc905b07fa9fcc32abc4490cd9dc2258303509875fe4
+eebedf6b86100d6d2e3b7d0a1dfb2691ad65a8d67625051e3abb627793db2808
+a912535e3f7192053f74fe5828bf30b98148d22ba01b0714b2705756d914ec3e
+cbdb73663fc4f5107afd6d4860e50ef58dceb73e6d
+```
+
+This example anoncrypts the first [signed message](#c2-didcomm-signed-messages) (anoncrypt(sign(plaintext))) using ECDH-ES + A256KW to Bob's two P-256 keys, and A256GCM for content encryption. The `content type` (label `3`) identifies the signed message inside (799 bytes).
+
+```text
+96([
+  << {
+    1: 3,
+    3: "application/didcomm-signed+cbor",
+    5: h'af42aea3cd2a3722740fb286',
+    16: "application/didcomm-encrypted+cbor",
+    "rcpt": h'cfe2eaa6f5570dbfec1989f79a340ba6ebb60902dec18b99a1358e2173c7dc53'
+  } >>,
+  {},
+  h'7a89593aeab5709348fc523c69e85166d915400a263ac7586acdc9d74bf5bb518a1465247796dcdecf189faa2c73a83ed0612540bea1abe21268ae39019d0ba1470b7e79f9be8200b9dc827f9d7da13216bad8388a593b5cac429fab8a1c40f79d13533608165063f1ae39cd63da02f9b7b71059175a51b2970a129a849d59a74359e83f74c26a94a98964bc0d96a2b01dc59f0fb4742bd759653810633ff190d0e1fa895d70c4e728db5c688b11fe7df42eaa78951193d2b92a37a58db2e2497d534b408652099b845d35898784a5281966cd56c76df858021c0d8eb7b495789d2527220a7563f758f9eab1e879cbbffaee25e8b8a36aceb775ad8508a40778eeb8ddfc60b2c5955caa6410d2ba8f2c5e6c3deeb660a3c39308fad2fa433d6970c197752d78b4e3633038fda2bd7956317fe2e8f71b451c582d26b687cc74f118a841fd4cf33defe6a55e6128a0102b2a958e76a3b8aaaa0ebf3fa0e267454e75c4',
+  [
+    [
+      << {
+        1: -31
+      } >>,
       {
-         "header":{
-            "kid":"did:example:bob#key-p256-1"
-         },
-         "encrypted_key":"avwUM4dzAY9TzxwjUOSEyVJiclFKrjMbiulYhsu468RRHF7Qwht2cJojoj8LCpEjzqAJ_lM4ApD2gdX1PrS7L7M2-SOEqxEY"
+        4: 'did:example:bob#key-p256-1',
+        -1: {
+          1: 2,
+          -1: 1,
+          -2: h'b315f1e7dc59dad2f031c848af26003d93b1492ebf21f228ff1695b95c073657',
+          -3: h'8c77e5342d5af26d8a9f9508cdf59ca245d389fc0d80c8be5d856e8fca2ac971'
+        }
       },
+      h'9675425e5a09472218ccc5235fce8ecbafa7909d863ddf72cad06e21392669472fcf843092f2ab97'
+    ],
+    [
+      << {
+        1: -31
+      } >>,
       {
-         "header":{
-            "kid":"did:example:bob#key-p256-2"
-         },
-         "encrypted_key":"GlzvxoIWNWuDsi8ISznFeEQnfUaZTqDIaB5B9LGU52oXecH-JV7Jdjrg6Q00xpJqArv0H7rK3CF_SwkGwpGAmVb9ciBRJgRO"
-      }
-   ],
-   "iv":"k57cSXbjPnWP6MuDr5gGTw",
-   "ciphertext":"lc7pxBdEKl1CgruqlmdQipxsqeLxjOGXQLWVH4uJzmVxSDVy1QDcUO1v-qRLO7oHoRO1GljtgYUHL8nN4UJYbT7o6Kf32SYPq1QSBkR24kSP9mibtHvnhvhljVBUzrxZ0fRpS5Jh-y0wCRPYcCAvsCMafzZmiWvzmXVr9Xy2owgMLupZhm6LkeY_3A34toDSiCMrrIO4Kuc4y839J9DwLwVxibIQURDkbTTkZm9XdZzd7oO6GJYNSImCZgbqJNNx-IDzufWY2FzEGekHlxwpd8RjFTl92nA_hoLUPkeTN3EuKJWj6XszxT2KvgKNMl1LrygubC0eGh2CVEn2jVX_npRDClD7TnRIO_E_wtZacRPtNGA8_10SjIROqBiRGJB1-VSwFyCQspTF1VdHXdhgM7MkynrVNu2LL-HMjCXHpm2UHprIRXdlAGxmVuZNDkqd_QlcxqVs1d-FRbSmuFE_0EnvIsWikxCC35aBdXoFAauJrYAMF4EcOzECqERimPh0wxhCqzGRlqYLCE0Mg31yc7Nh4qNUi6LSrEtU_onzgmDP5OH9jVNO9NrU-sg6cTT9JrTKNuu7HJRJgH-X4qjheSaaaivjCDKjH6XWWF9Ucj_s2WLrRhAeZ_BttGuTriq6182U-UKDbeaezCypGSaZjVgZx5mifQCscfXvy8FUnoS9huiYpDlTDn2K-Gg8J7_YhVm8SwQOb6EYu-v4GfIRUcmQgTy8lJZk9-wKbVPX9JSe8GKgazmUnJfOOILg4Ezlge-eE4gm3sOSLq5E6ITaRQpBivVw0rD6uOPlLizZBgJ3dZ_76eZrXNBShm7RSXGGKb7mCWdUSzBvMY5G8ZzxBw",
-   "tag":"1TmYLW2BDlEiPoM3D6rFBueoUmKoj-n554jB-hlmgb8"
-}
+        4: 'did:example:bob#key-p256-2',
+        -1: {
+          1: 2,
+          -1: 1,
+          -2: h'9ea95de76ecdbca33529076c0fba1b58042d799f017f6849e0faf877c9ab5531',
+          -3: h'ec3abbb2354e9a3434f4415df19f0e8b9fa03b2ef1f1286fd75e7ed1935e2764'
+        }
+      },
+      h'd4c884ec4d7749233b021a4f89654fe8daf96989e154c59d71c5bd8cbdd3339b35c7c5a69f348a6c'
+    ]
+  ]
+])
+```
+
+Encoded:
+
+```text
+d86084587fa5010303781f6170706c69636174696f6e2f646964636f6d6d2d73
+69676e65642b63626f72054caf42aea3cd2a3722740fb2861078226170706c69
+636174696f6e2f646964636f6d6d2d656e637279707465642b63626f72647263
+70745820cfe2eaa6f5570dbfec1989f79a340ba6ebb60902dec18b99a1358e21
+73c7dc53a05901627a89593aeab5709348fc523c69e85166d915400a263ac758
+6acdc9d74bf5bb518a1465247796dcdecf189faa2c73a83ed0612540bea1abe2
+1268ae39019d0ba1470b7e79f9be8200b9dc827f9d7da13216bad8388a593b5c
+ac429fab8a1c40f79d13533608165063f1ae39cd63da02f9b7b71059175a51b2
+970a129a849d59a74359e83f74c26a94a98964bc0d96a2b01dc59f0fb4742bd7
+59653810633ff190d0e1fa895d70c4e728db5c688b11fe7df42eaa78951193d2
+b92a37a58db2e2497d534b408652099b845d35898784a5281966cd56c76df858
+021c0d8eb7b495789d2527220a7563f758f9eab1e879cbbffaee25e8b8a36ace
+b775ad8508a40778eeb8ddfc60b2c5955caa6410d2ba8f2c5e6c3deeb660a3c3
+9308fad2fa433d6970c197752d78b4e3633038fda2bd7956317fe2e8f71b451c
+582d26b687cc74f118a841fd4cf33defe6a55e6128a0102b2a958e76a3b8aaaa
+0ebf3fa0e267454e75c4828344a101381ea204581a6469643a6578616d706c65
+3a626f62236b65792d703235362d3120a401022001215820b315f1e7dc59dad2
+f031c848af26003d93b1492ebf21f228ff1695b95c0736572258208c77e5342d
+5af26d8a9f9508cdf59ca245d389fc0d80c8be5d856e8fca2ac9715828967542
+5e5a09472218ccc5235fce8ecbafa7909d863ddf72cad06e21392669472fcf84
+3092f2ab978344a101381ea204581a6469643a6578616d706c653a626f62236b
+65792d703235362d3220a4010220012158209ea95de76ecdbca33529076c0fba
+1b58042d799f017f6849e0faf877c9ab5531225820ec3abbb2354e9a3434f441
+5df19f0e8b9fa03b2ef1f1286fd75e7ed1935e27645828d4c884ec4d7749233b
+021a4f89654fe8daf96989e154c59d71c5bd8cbdd3339b35c7c5a69f348a6c
 ```
 
 #### C.4. DIDComm Authcrypt Messages
 
-This section provides examples of authcrypt messages, built with the [ESSR](#sender-authenticated-encryption) construction. Each authcrypt message is a JWS whose payload is an anoncrypt JWE, as described in [Authcrypt Construction](#authcrypt-construction).
+This section provides examples of authcrypt messages, built with the [ESSR](#sender-authenticated-encryption) construction as described in [Authcrypt Construction](#authcrypt-construction). The plaintexts are shown in [C.1](#c1-didcomm-plaintext-messages).
 
-Authcrypt requires the plaintext to carry the sender's signing key identifier in the `skid` header. The following plaintext is encrypted in the first and third examples below. The second example uses the same plaintext, with `skid` set to `did:example:alice#key-2`.
+This example is signed with EdDSA (key `did:example:alice#key-1`), and encrypted with ECDH-ES + A256KW to Bob's three X25519 keys and A256GCM (851 bytes).
 
-```json
-{
-   "id":"1234567890",
-   "typ":"application/didcomm-plain+json",
-   "type":"https://example.com/protocols/lets_do_lunch/1.0/proposal",
-   "from":"did:example:alice",
-   "skid":"did:example:alice#key-1",
-   "to":[
-      "did:example:bob"
-   ],
-   "created_time":1516269022,
-   "expires_time":1516385931,
-   "body":{
-      "messagespecificattribute":"and its value"
-   }
-}
-```
-
-This example signs with EdDSA (key `did:example:alice#key-1`), and encrypts with ECDH-ES key wrapping algorithm using key with X25519 elliptic curve and A256CBC-HS512 for content encryption of the message.
-
-```json
-{
-   "payload":"eyJwcm90ZWN0ZWQiOiJleUowZVhBaU9pSmhjSEJzYVdOaGRHbHZiaTlrYVdSamIyMXRMV1Z1WTNKNWNIUmxaQ3RxYzI5dUlpd2lZV3huSWpvaVJVTkVTQzFGVXl0Qk1qVTJTMWNpTENKbGJtTWlPaUpCTWpVMlEwSkRMVWhUTlRFeUlpd2laWEJySWpwN0ltdDBlU0k2SWs5TFVDSXNJbU55ZGlJNklsZ3lOVFV4T1NJc0luZ2lPaUp5TFdaSlYwMVpMWEZuTkVWc1kwVlROVzFsTVdkUmRYUk5hbFpFZDBGMVVuQnVZVTlxWTI4M2RGRmpJbjBzSW1Gd2RpSTZJazVqYzNWQmJuSlNabEJMTmpsQkxYSnJXakJNT1ZoWFZVYzBhazEyVGtNeldtYzNORUpRZWpVelVFRWlmUSIsInJlY2lwaWVudHMiOlt7ImhlYWRlciI6eyJraWQiOiJkaWQ6ZXhhbXBsZTpib2Ija2V5LXgyNTUxOS0xIn0sImVuY3J5cHRlZF9rZXkiOiI2cXdNT2UtWGE2eXJrc1dPRS1mNHBOWkVwVzkzeUstODNiRHFLemxxRDFNUjJDakppaGhRTnFkWVpETjlHQk0xSHFRZ0lGMmR3T09GQjc5ekk4dWJuWkh1a2ZJTVliZDEifSx7ImhlYWRlciI6eyJraWQiOiJkaWQ6ZXhhbXBsZTpib2Ija2V5LXgyNTUxOS0yIn0sImVuY3J5cHRlZF9rZXkiOiIyTUU2Z0MweC1lYjVDQkRRTzVYZWdGcV9CYkp6bnJ6RFVxckRma0UxNGVhQzR3WlJnM0hWcXVwWmdSS0pwOGx2NlBTbUNWY2VfbXRxck9MbDFDY1Q3Wm5IcDN2VV9ZS2QifSx7ImhlYWRlciI6eyJraWQiOiJkaWQ6ZXhhbXBsZTpib2Ija2V5LXgyNTUxOS0zIn0sImVuY3J5cHRlZF9rZXkiOiJSalJ3VkpBQUpIZE5DaFVocmZTRWdUZlQzN3QyeTBGTG1TXzVFbXo1VWx2dXNYUnNxRVoyZXVIM21XaVdLeld3OVNMQ19ENEtTM3d6VWhhVnlmN25kckZFQjhEbFpqNmEifV0sIml2IjoiMElXbGZNTDczLVd2dFNBYmlCbF9RdyIsImNpcGhlcnRleHQiOiJkNG0zbDBBd1NlWmZNWkNTWnZ3ejcwalZMb2FNdExGd1ptOFBDRG5Lb21FZUp6bm9mcUNoM2s1TV82dGdsek1EUXhYRHdJQlYyZzFreGpaa3BOVno1MjhPMlZ2RnppcENOVkppOENrLW03b2J0eU1wMUo4SzJNTUtWQjdoTjQ2d0hvUnlrdzBNRTd0YV96cWMxYXgwOGpuYW9HaXBBb1dmd1Byd3ZKU1dMcllxNnJ3M1RMQV9pZm1hMFhuZDlyXy1sRjIwYmpQVUFvelFQVXZzVERpeXRZRzYwbExyOGtaWkpHYnU3MVNYXzZ0TG5jWndlME9RQkVMTDhvMTJhWTZERHZ0aU0yWGJQbWUyZmpiY0hZbFRqMjl4cjJ1Sm9LX3VZMXFiSVl1UG92ZUM1elF6U2wzTHV4Tl84UU1TRUw5RGoxZzBiQ0RxMzhRM204ZmF6ZmFSbjV1VjBiSFVySUpPZDN3Ml83S2lIOGNqVkRtblVndnhvZ3JBRmlWOUpTZDY3ZEtBaU5BZE5rZmNLT0xZdi1jbTNjLUNZem5jOVIwZUJkMG5OQ2NoUk1jIiwidGFnIjoicFNBV09jYi1oNWVVOXgxaVc1MW9NMlVkSDJkOEFpZGU4OXVTLU93N2pKNCJ9",
-   "signatures":[
+```text
+96([
+  << {
+    1: 3,
+    5: h'02171af2e98676ae07257ac5',
+    16: "application/didcomm-authcrypt+cbor",
+    "cekc": h'8859c6c1230c04433812944893d659a6b942ee695b202b81da856c38ab36243e',
+    "rcpt": h'35cb2e027ad17cf2baf40fab919d0bf575941b88ccbcd0b7660ef804fcf9dcf0'
+  } >>,
+  {
+    11: [
+      << {
+        1: -8,
+        4: 'did:example:alice#key-1'
+      } >>,
+      {},
+      h'3dbed6d2caa7ca2a43baea9f273071b2a2a3398d7f0a723685c917bcca49e5b0a96854adbe610100a37ac1c235d6f724bc4a7424787ff7e2ebaf42b496d50406'
+    ]
+  },
+  h'67585da1cd18a8d99148fdfe1e3e29b08c540853d672614d07d7347ad2e4b1287378b84db0327653f7ac769392c97c630898f0a7ef1dd793ded44d23b75b2b4eb3271a8149901e28200545bd1edd222e820e4c03a71a636d2258ea5628771220f6e55883d7ac429bb794c934fda0b5c36a3df18a6f6985098fac3009746023868739bc593e2feb32326fd5e28a1e58f88003ddb65207beb1476f46ebf62fc9d1de2fb9dc91c03e34135631e4dc8a50ef2d9c7da8ef6d9a3f6ba8a80c9c5286c68a0cd4e84e57fa5024175dd161cb230f4931b6185e1516027aba2fe01cd9a4a0199120aaf14d621e6fbce361bd4618d2c6ae68ee9b6fb4e6',
+  [
+    [
+      << {
+        1: -31
+      } >>,
       {
-         "protected":"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWF1dGhjcnlwdCtqc29uIiwiY3R5IjoiYXBwbGljYXRpb24vZGlkY29tbS1lbmNyeXB0ZWQranNvbiIsImFsZyI6IkVkRFNBIiwia2lkIjoiZGlkOmV4YW1wbGU6YWxpY2Uja2V5LTEifQ",
-         "signature":"KM1N3q02l9obcCSvIbfiIOmdJBmKIulnBwKqW0LPhiYsmkXN6FiurnLIS2vUpBxWNFoTot4WB2eSIw7-EJ8oDA"
-      }
-   ]
-}
-```
-
-This example signs with ES256 (key `did:example:alice#key-2`), and encrypts with ECDH-ES key wrapping algorithm using key with NIST defined P-384 elliptic curve and A256CBC-HS512 for content encryption of the message. The signing key and the recipient keys use different curves.
-
-```json
-{
-   "payload":"eyJwcm90ZWN0ZWQiOiJleUowZVhBaU9pSmhjSEJzYVdOaGRHbHZiaTlrYVdSamIyMXRMV1Z1WTNKNWNIUmxaQ3RxYzI5dUlpd2lZV3huSWpvaVJVTkVTQzFGVXl0Qk1qVTJTMWNpTENKbGJtTWlPaUpCTWpVMlEwSkRMVWhUTlRFeUlpd2laWEJySWpwN0ltdDBlU0k2SWtWRElpd2lZM0oySWpvaVVDMHpPRFFpTENKNElqb2lSakZmVXpGUWVHSk1SMHBTY21wMFpHNW1la1l0WmpadlpuZGlSMkl6Tm5Oc1ZWbE9WbXgwTWtGMGJHMU9SbVZFTURSc1RtVldaMDFrWVhkV2JHeHdNaUlzSW5raU9pSnlVVzVOZDJrM2RscGtTSGx3UzBwM09UaGtXVlpXWnpWdGVWUTJXVkZtT1RodVJrMUROREpEWkdkblJFTndRWFJEUTNOeVExQlVjVlExV2xrMFNsa3dJbjBzSW1Gd2RpSTZJa3hLUVRsRmIydHpOWFJoYlZWR1ZrSmhiRTEzUW1oS05rUnJSR05LT0VoTE5GTnNXRnBYY1VSeGJtOGlmUSIsInJlY2lwaWVudHMiOlt7ImhlYWRlciI6eyJraWQiOiJkaWQ6ZXhhbXBsZTpib2Ija2V5LXAzODQtMSJ9LCJlbmNyeXB0ZWRfa2V5IjoiMmtoaWRnQTF3ZEs1OEE5RlM1UUZJYlNtcWV1dXBpbjVvUEd1aTNTR1FRdGh3NlhvTTVIdkxsNlNOX05LQ01vTThHR21vZUpQbkhRNEE0WXJuSDhWVExjYVdXQVdwV2o3In0seyJoZWFkZXIiOnsia2lkIjoiZGlkOmV4YW1wbGU6Ym9iI2tleS1wMzg0LTIifSwiZW5jcnlwdGVkX2tleSI6Ikk5aHdJS2x6bXJ2a2VQbkNUU1EyRTF1N0pwZTRoeHJsVzYwZkRzcTlTc1pzdnR6Rk9MV3FMYUhZU3NaSFdZX21jUDNGZVNNRmR2Nk9OemZBY0lyYzdpbzVqbHJ3UlNBZiJ9XSwiaXYiOiJqd3Nqb3MzcnIxRFVVeW1aUE5wWjlBIiwiY2lwaGVydGV4dCI6IkNpZEVUV054OWVPbldUcWxJdldlenR3RzY5aENGRHRMOHE5WFVjeWRHSVpwa0xNVWpUYmRkeGtUbjg2cTY1NVNuTVJ3cFFtdXR2bUJ3dnBIczhNZE12UFhUOHBadHZjQTJQeGEyZVBDSzB4VDF1ZktmMUFYMkI3Y2g2REhON1JMMThfTkd0VC14dG02WVZaV2ZhWFJHcUxWeVdGb2NzR2tDZXJ0di13b1o4WGhLaklBcFVzUEZhYVpYUEt5WUVrTU1EVHUyT095aktxXzJURG8yVmpIUHNJRGI2alB1d2pyajRYWTVQQ3NlT3UzTlJEeERKM2xWUEpFWm83SkZtOFJFM1FOLWVHY3Nxd0hZcjh0TjZqVG5xdmFjVUdUZ2t5Qm5ucXl6QlFSNWxpRVl1eU9oVER0c0Y1VlRETm14SGtQLVVoTml5THZJZWprZGVIUnRKMDJpY0lYMUxPTlJjdERVLTE3bXZXVWVteHdZQnptQ3IzdDdiNjZMaG0zdmZseUJQeFJDc0lmMG5tV3pCYmVpYS04cFFFSjdDUVpXLW5JWGs1cWFPUnZQcnciLCJ0YWciOiJ3YzZneU1Kc0oyRXBZUWgxbS1TM0lyOGxMUkZ0dzNuVEdtZ3VxVEZOVGNFIn0",
-   "signatures":[
-      {
-         "protected":"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWF1dGhjcnlwdCtqc29uIiwiY3R5IjoiYXBwbGljYXRpb24vZGlkY29tbS1lbmNyeXB0ZWQranNvbiIsImFsZyI6IkVTMjU2Iiwia2lkIjoiZGlkOmV4YW1wbGU6YWxpY2Uja2V5LTIifQ",
-         "signature":"snLSlg7AVyNEhjy9-60G0BqVZmC6KbGlKi52sQnDYDCJMYa4OFcd19enZpqkgBqRryHAFXUTQHVzKC4yImWBYQ"
-      }
-   ]
-}
-```
-
-In this example, the first authcrypt example above is encrypted a second time (anoncrypt(authcrypt(plaintext))) with ECDH-ES key wrapping algorithm using key with NIST defined P-521 elliptic curve and A256GCM for content encryption of the message. The outer anoncrypt hides the sender's identity and signature from everyone except the recipient. The `cty` header of the outer JWE identifies the authcrypt message inside.
-
-```json
-{
-   "protected":"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiY3R5IjoiYXBwbGljYXRpb24vZGlkY29tbS1hdXRoY3J5cHQranNvbiIsImFsZyI6IkVDREgtRVMrQTI1NktXIiwiZW5jIjoiQTI1NkdDTSIsImVwayI6eyJrdHkiOiJFQyIsImNydiI6IlAtNTIxIiwieCI6IkFZelowbTV3ZEIyek1NbEd4SkhjYjFPdHVMcW1EcEVMNW9fX1Zwb0xPNjNRQ3BYRVFzNHBMODZjOXBReUJrdXkxV3ZYaW91MWp3MnlGb0VIckVRaWdpMUUiLCJ5IjoiQVU4Z2FZVEpBYm1kRlRvR2F0MG5POGFRMGlXNkRLNWZPMXl2T3FWVFVWOGJPVU0tdnJ2cjBBZW5IT1puNTYzZW5aVWF2ZVNXRXJsVUhra0dtYWJ4bm5NMCJ9LCJhcHYiOiJHT2VvNzZ5bTZOQ2c5V1dNRVlmVzBlVkRUNTY2OHpFaGwydUFJVy1FLUhFIn0",
-   "recipients":[
-      {
-         "header":{
-            "kid":"did:example:bob#key-p521-1"
-         },
-         "encrypted_key":"MIfnlijfpl1OI-Vu-RSnVAFAL4--iS8Ri1i8ha-DwU_VVuA-0xDD1g"
+        4: 'did:example:bob#key-x25519-1',
+        -1: {
+          1: 1,
+          -1: 4,
+          -2: h'4a7f062761216468be8c9ba680509c5dc748bdfc3f86865a3667323e75a9ea5c'
+        }
       },
+      h'fe52ed4a87d2ba15be3a46a6f2801f6b21f7cd618d2c936068d57c5c5b7dd8abada39fee3d4c47d8'
+    ],
+    [
+      << {
+        1: -31
+      } >>,
       {
-         "header":{
-            "kid":"did:example:bob#key-p521-2"
-         },
-         "encrypted_key":"0IwKhQLHl3MIR8LWuCdO7jucaWb9b8jknV5OZQsyMxqYz7a5CRdkQA"
-      }
-   ],
-   "iv":"A09Ylhk5t-1k6PIB",
-   "ciphertext":"nyHQ4FDbZXEKU1u2LwcPtCNOkKIhquax0GZe0X989-JG81bsUis5UQeIWJ_jWL0oYPaPtnK_AVLYYX11_dDlc4F2Ao-B36xm_PpDKdW6Q7PuncplrKJ8YI-QqNuX_sJNEfyGuUHp-pNEAgAuFlJd7qTg3sZRXZ1Q5-WdZhVjOwbbe2yZyyW7Xo4cgKRx_iK0vesfFuyCNOdY-iylReOGBJBiHdBPwn8blW7VgG2X1DgBqDUU4tvA0WJ1Vtr0vhUuU5dlLot7A-PmWqHssqHe-EXhmDAUxkpR9ksC8cU8zEm3GemLVJ6WWY3cSHXWtQRHKzmkwlwHLiWUudk1dK7BsOPH1ILdkk9lInpaPYHVcYZ209glRBxjEZNTE0V1TyXg5NrpK_KVT_pInYd8BaFmU2381MKLCAUTtA0Ep-s_jermJQSD6PZvsWaJ7EnMcXQf-qggVyV1mVmbuwvpBAOm4PRz9qI41FKGrcZuP7lqs_80JS8xuOtTfgL4czTHghb1ID1xYaGP-wl4JjNQVW-Pth8IekLQ5VKipdVjrmcgzDwmhscMbHXD4QiWKNrhFvEOFdqwH47ck02jVSgp_g60Ex__2OXa6LE9H91ludH985D5NppCAiir0-dvgs23BGFnLBtl8Nd5PHEfhoTXecq71LyBW745-JUzN4oQ8mSJgCfzSTwUnkOMOUx81khO7Pp9_W11NyYkIfqmefikmrm95ygtviL5Vocax6idl5F58VOA2Dg2qRghXCleEPDyy5FcJyzbhBTMGqridtO-dCWQX7a5Q67qOLtQSB2Glf1i0q1vWJWD8mLDln-cvcnSe3PZLd6cyk-I2MIG3jov_q-DcRw-Ctw4gepYb6HeciZDoZkJgxz76EjCjnrQbcy-KJH7PDtnm7biHNBcJbpHk_KVomB6kHeum7MdPFgW74UMsUKTwKWqVs1s53r6RfyQ0hY9s0kCe9VxfAVIRdRcyQE80N3o8eRnmFov2Ellsv-XBDzWGZnXYvGLNWUrRjDZt0fo0mLL-TaPfY2DNqqvk-8E1lwbKivKPNBC-EcJgOQl7K__eVFtM9DYnEZMBGjksHrNDwkrIfBVeVJmfFJbDjYDpN_Q8CTjgKuhCdFM4luesrbPjVTj-Q99D_w8UrBjUVgNLs7MijP6nFh6b0tUS5t6oStjh7yidWwOrFyc13aMKY3QqU3M1d0TEwOdXG6fBs4EDnOxctvFGx62euIofTjJ5MlA958vig1v6u4wzWs8MX7BNPk0D9fODafRx4z4Eo5VjVMzi6gt3Ksk___tAkFkXwc5fBEGtn2bGXcLKj5gvDahRoMa525Kdo5lgWVLryI_rq645acMzHv4QrR7TMhLzA-CoxlmgwrgVsaqai1vO_tjAaIhHm29kMAdfCSWM27pHKr4Q2hie6tzusALh7gTqEcfaj-UgeLgy6A_IOdnkyBIWW2Uk5b-m3JsO3otwkDMxdSRCID-71o_rxTwpjXDsHtmYQEh1FEJX-tt9BGYJNzt1cEg5lttR-A1jnqt9YGvIjCJgrWSMVnJmUTMiTsA10FgVYMKtnhQHY241jmVf6HDtQZ8bNHE1GYquYRPwV2cyQraqVZhZuDU_z5_P8jo1lhrEfrtBUPXcWshRbmBU91GF3m9d2RN2bLBycBBS8Vdp_A01Gj5ccRjGrOStGTvvKl1B6cmMSCGqMA0hV3fjWQOJg1v7qk2FPbctkrlSfbFQEoPCA8ruOG6gSJ-e6ZmNtImgp9E0sAc1iLZP4_3BZ81QH_PBggvVtHBObMjci34PKeX8nqZkuSKSl3gUreSzwvbys_6lKz8nu3RLXm_IXZa1laN7IdJZdo9IxYtUFuSAoBOz5OHoGPgo1n1WTjnFr7lY3L8iJBSwZZlIjyWgE0hja9FWSsUyEXOetO2m8GZXuR_oL5-2NG8P6E6udIpq6o08p11VsM4czyU7RWpKGYpj3K5GSELQyoA8w9eMNe9k5VAvLU-nvx8JQ9ZboJ8iS-tenoU4p6VUnL-S-nw2LSyq6mrr4n-Q1CdqmHRQGPPglHVIIHY5RVNIR0XMfZrlKdaFTXhXJ1frpxukxwnJAk5Oug1pjTD6kS8v-3dOkmHVB7nYsp87Txezq8pJJ1-XlgP59cmeg38b5prrFvAt8hWjUqJL8sh2bhmQyInDVcmlHoUrlDUxZ8FUUp83vGCm44lEj747XtzaK823kBMog9yMp2q6Ps5Eni8Fpuck3WZJjeIXJH3NusONVrLFaU_TIClLimuIykHbGZfGsJgtRHvqvDXbFzfAC2UhBqJ-Vs0MAPiBbH9Q1sKywc9_iz7ZGHJ5N_54VahJdIyZ6AAl7ySoBHtR-heg02Q_Rszm0zOMrCbw_79uGQ6ngHeA7C8HJWZerxQAFaxHKz9tdd-QIklC1maXpCKZLJe_WKxUfbl5H9KRfzIm-mtCBJHITiWLzZCIvQn6yaa1xiGdjQo6E0R1tbA8hY-iu3wCW8kBEViKQZ981mFeKmfA35voetsiAhySbcNA-mErheX8k4XKROM6Vo2GF9sdrhtv_f0cwBB5oxaNpTfYfmTDson1HV9B2yUPn2YG79iap4wwLCsD86RlvoliNqG4snJOixOL23ukxETSLx2t-wLel37FRKwlCt5M0jYgb97NJmPQzhDTxZq2GuWVwrxizH_Xcm6-meK3Ibpnii4dHxqbdmIdzqNk3byhE2PSvnUEAz64Ua-mpz6b1F9msZI5YSgrI0OeenUG0OGt0ZFjGdJEV9gTvgtdN98MP2yRhFSJgOghjiAyZIF__V4vrpUG26fEUGuhRYK4Tbz_Yj3yNOfHM-EFxx4CAQ",
-   "tag":"t0DH47gDrrecdoAFT8T-Bw"
-}
+        4: 'did:example:bob#key-x25519-2',
+        -1: {
+          1: 1,
+          -1: 4,
+          -2: h'7c1681f4836e69f4477370c33dfe41d0d56f19242870ae69e453f5d8ffb49271'
+        }
+      },
+      h'9d2d3f169f5b2da00d03f6319cbea881df773bf01546f738a5b5e036c35c685a149da794e020a381'
+    ],
+    [
+      << {
+        1: -31
+      } >>,
+      {
+        4: 'did:example:bob#key-x25519-3',
+        -1: {
+          1: 1,
+          -1: 4,
+          -2: h'91582311e5f86f7ec2c76b200a398f6af0d3b11bb489b5337ba7c7ecfab4132a'
+        }
+      },
+      h'6383321d50338f012b5f5b9272e413430221fbb4d4552a9c524ae6282a91f4e30237724e2fe45d92'
+    ]
+  ]
+])
+```
+
+Encoded:
+
+```text
+d860845884a50103054c02171af2e98676ae07257ac51078226170706c696361
+74696f6e2f646964636f6d6d2d6175746863727970742b63626f726463656b63
+58208859c6c1230c04433812944893d659a6b942ee695b202b81da856c38ab36
+243e6472637074582035cb2e027ad17cf2baf40fab919d0bf575941b88ccbcd0
+b7660ef804fcf9dcf0a10b83581ca2012704576469643a6578616d706c653a61
+6c696365236b65792d31a058403dbed6d2caa7ca2a43baea9f273071b2a2a339
+8d7f0a723685c917bcca49e5b0a96854adbe610100a37ac1c235d6f724bc4a74
+24787ff7e2ebaf42b496d5040658f867585da1cd18a8d99148fdfe1e3e29b08c
+540853d672614d07d7347ad2e4b1287378b84db0327653f7ac769392c97c6308
+98f0a7ef1dd793ded44d23b75b2b4eb3271a8149901e28200545bd1edd222e82
+0e4c03a71a636d2258ea5628771220f6e55883d7ac429bb794c934fda0b5c36a
+3df18a6f6985098fac3009746023868739bc593e2feb32326fd5e28a1e58f880
+03ddb65207beb1476f46ebf62fc9d1de2fb9dc91c03e34135631e4dc8a50ef2d
+9c7da8ef6d9a3f6ba8a80c9c5286c68a0cd4e84e57fa5024175dd161cb230f49
+31b6185e1516027aba2fe01cd9a4a0199120aaf14d621e6fbce361bd4618d2c6
+ae68ee9b6fb4e6838344a101381ea204581c6469643a6578616d706c653a626f
+62236b65792d7832353531392d3120a3010120042158204a7f062761216468be
+8c9ba680509c5dc748bdfc3f86865a3667323e75a9ea5c5828fe52ed4a87d2ba
+15be3a46a6f2801f6b21f7cd618d2c936068d57c5c5b7dd8abada39fee3d4c47
+d88344a101381ea204581c6469643a6578616d706c653a626f62236b65792d78
+32353531392d3220a3010120042158207c1681f4836e69f4477370c33dfe41d0
+d56f19242870ae69e453f5d8ffb4927158289d2d3f169f5b2da00d03f6319cbe
+a881df773bf01546f738a5b5e036c35c685a149da794e020a3818344a101381e
+a204581c6469643a6578616d706c653a626f62236b65792d7832353531392d33
+20a30101200421582091582311e5f86f7ec2c76b200a398f6af0d3b11bb489b5
+337ba7c7ecfab4132a58286383321d50338f012b5f5b9272e413430221fbb4d4
+552a9c524ae6282a91f4e30237724e2fe45d92
+```
+
+This example is signed with ES256 (key `did:example:alice#key-2`), and encrypted with ECDH-ES + A256KW to Bob's two P-384 keys and A256GCM. The signing key and the recipient keys use different curves (860 bytes).
+
+```text
+96([
+  << {
+    1: 3,
+    5: h'597efe34ece8dd2dcb1acebb',
+    16: "application/didcomm-authcrypt+cbor",
+    "cekc": h'53d9d3cdd4ede9f8f43e490d3d17e5c160a900791f8356c0a15f707cd79f55bd',
+    "rcpt": h'2c903d12892ce6d6a65055416a533006127a0e40dc27c1cae12957656a83aa7a'
+  } >>,
+  {
+    11: [
+      << {
+        1: -7,
+        4: 'did:example:alice#key-2'
+      } >>,
+      {},
+      h'9d743b2aac6f99a5c688bffea07a5d8c0f82f267ee6252b0fd1859bfa10bee6a5074ea652217142be95485f9663cbc1cfe8fbc4ceb19392b12ab6702f7f9c647'
+    ]
+  },
+  h'1d6b1ce4d845c5f5daae6a6c35648fb3f76aec59d43c9dc92f178cd8a84bf1ce93284263178b4f2e09c19543c54767555ab08d49f8669e745b9c7694687b5b108b4af772257baa8b778e731f0f412e4b255b57e817f0eedc3b7efa5de6b2eaa1182c7faccd7c31a7ba4c546792d79a204aee9dbc1e92e431f92ecea27696d618825174453f98c2865b16be1355568f1cef09582bd8446eb878855237de8f10039530622b8336d6726c4a8911b27635bb80a1844557880615507e49b3e98562dddade8f7bb00dc530d4d6438d3eb7f99afcf9e63596a0d0e17b6c93becd8f308b12ee86c156d19e00b1a55e7ae5d31d095c64f3c1d5a757c7',
+  [
+    [
+      << {
+        1: -31
+      } >>,
+      {
+        4: 'did:example:bob#key-p384-1',
+        -1: {
+          1: 2,
+          -1: 2,
+          -2: h'c1569b1e45a33653821a1ebb77b755d8f494a01e8c3c42c8595914532cfa9f8fc182979b6054a2b599afefc09c42f8a7',
+          -3: h'32548e25c9d05bfd2c5f4b0f7501cbced0f19959c357cd481c42b20054616d98eeca7b797368b935c821b189e7400c5c'
+        }
+      },
+      h'8da6eccf1d46d430c9994a57873e5196d66166e2f7dabc3bda62752eb69bd64b3614a004586afca0'
+    ],
+    [
+      << {
+        1: -31
+      } >>,
+      {
+        4: 'did:example:bob#key-p384-2',
+        -1: {
+          1: 2,
+          -1: 2,
+          -2: h'882010a7e9fd1a3336d746bffd9729d6d98ea9953ddff662a5d6aaa817458d853276766426ec364595e945ec08b1d8d8',
+          -3: h'287f5095576523c0656b4ef49ebba00490b21a3702dbb6b26c8b58bc006f0682b01374277f1923cdf7ba0eeccd9427ad'
+        }
+      },
+      h'7347817af915a31be4086420f32b2329780958937ae5da6b8588bb3c9eb6efdeafb297411f3dc650'
+    ]
+  ]
+])
+```
+
+Encoded:
+
+```text
+d860845884a50103054c597efe34ece8dd2dcb1acebb1078226170706c696361
+74696f6e2f646964636f6d6d2d6175746863727970742b63626f726463656b63
+582053d9d3cdd4ede9f8f43e490d3d17e5c160a900791f8356c0a15f707cd79f
+55bd647263707458202c903d12892ce6d6a65055416a533006127a0e40dc27c1
+cae12957656a83aa7aa10b83581ca2012604576469643a6578616d706c653a61
+6c696365236b65792d32a058409d743b2aac6f99a5c688bffea07a5d8c0f82f2
+67ee6252b0fd1859bfa10bee6a5074ea652217142be95485f9663cbc1cfe8fbc
+4ceb19392b12ab6702f7f9c64758f81d6b1ce4d845c5f5daae6a6c35648fb3f7
+6aec59d43c9dc92f178cd8a84bf1ce93284263178b4f2e09c19543c54767555a
+b08d49f8669e745b9c7694687b5b108b4af772257baa8b778e731f0f412e4b25
+5b57e817f0eedc3b7efa5de6b2eaa1182c7faccd7c31a7ba4c546792d79a204a
+ee9dbc1e92e431f92ecea27696d618825174453f98c2865b16be1355568f1cef
+09582bd8446eb878855237de8f10039530622b8336d6726c4a8911b27635bb80
+a1844557880615507e49b3e98562dddade8f7bb00dc530d4d6438d3eb7f99afc
+f9e63596a0d0e17b6c93becd8f308b12ee86c156d19e00b1a55e7ae5d31d095c
+64f3c1d5a757c7828344a101381ea204581a6469643a6578616d706c653a626f
+62236b65792d703338342d3120a401022002215830c1569b1e45a33653821a1e
+bb77b755d8f494a01e8c3c42c8595914532cfa9f8fc182979b6054a2b599afef
+c09c42f8a722583032548e25c9d05bfd2c5f4b0f7501cbced0f19959c357cd48
+1c42b20054616d98eeca7b797368b935c821b189e7400c5c58288da6eccf1d46
+d430c9994a57873e5196d66166e2f7dabc3bda62752eb69bd64b3614a004586a
+fca08344a101381ea204581a6469643a6578616d706c653a626f62236b65792d
+703338342d3220a401022002215830882010a7e9fd1a3336d746bffd9729d6d9
+8ea9953ddff662a5d6aaa817458d853276766426ec364595e945ec08b1d8d822
+5830287f5095576523c0656b4ef49ebba00490b21a3702dbb6b26c8b58bc006f
+0682b01374277f1923cdf7ba0eeccd9427ad58287347817af915a31be4086420
+f32b2329780958937ae5da6b8588bb3c9eb6efdeafb297411f3dc650
+```
+
+In this example, the first authcrypt example above is encrypted a second time (anoncrypt(authcrypt(plaintext))) with ECDH-ES + A256KW to Bob's two P-521 keys and A256GCM. The outer anoncrypt hides the sender's identity and signature from everyone except the recipient. The `content type` (label `3`) identifies the authcrypt message inside (1451 bytes).
+
+```text
+96([
+  << {
+    1: 3,
+    3: "application/didcomm-authcrypt+cbor",
+    5: h'f249d8576e3d899fa777ccc8',
+    16: "application/didcomm-encrypted+cbor",
+    "rcpt": h'18e7a8efaca6e8d0a0f5658c1187d6d1e5434f9ebaf33121976b80216f84f871'
+  } >>,
+  {},
+  h'21f49614f6f044b91aadfbe8a7ef8a9697339cae8bcdaaaac253bc382712c3d08d0f3c36204e8f3cc54894082012569b9c845daed1ea04ec65c03e05b9246f5b09cb12142fe007a407179fff70bf2fbf8419370c3cf6ee649be2e8fe70e6f055a690d068829811da31354d5c75304c5df1f6bcad9d05912495dd5e3b90e7604b450e986624e21613e3adc0c1398c9d5a5c3c1f2d6ab99b0c47e35bf88602c3984042a261298521313d7c2928288cd0535f64c49bbe6a594bec7e7b5b5f7074b71f61ae0b9698d108140a6b05cd20d3a695ff51f31eddbcee3f0efb2de7defafbc1789da4386b14947b829e9d7c8f50839c9aec82e44f84b20d30adc7f95f8c6f98ad9d087697aaedd23f75f6fcb423ed93bab931fc3e446170824827f4272f162340d73f2201483b722866d24d4b1552f6c239d78cc82999e367fbb02774dfafbd546a110fd44b609af1409d8f5f51dff88377e23adafe63a63df8cfb58e776eeaa6c661a7eac3054b4b88caf8d30283da63420361d82c5d81d085b74189e95fc293345038eda7f776dcf8e25d68e69f19ca29d13a7228d922c9d214582520d22e8abb7146f8740767a3157a4357bbc614e91fc3b7f9491abc356aee8effabcf8abdbd438c895eb006ce1b80f2dea9493fedc0ff5657fe4ed3701652f875269e2a650c207efcc8d9e522eaee75e6a9b4209275a94112a492f34ec8439fa24a1c75ca6a9fa60254f371ef519ae203364631373e60b7a58f7819e50a60f749d04bdad890a4886aba3600f2d0d9b141a826762615eba1792a1175297a4aa9347763d146e3c093d1b660678877bfc7e21c46985a45b6bfe255a6b8913ce206a4ea1a0cb4dc46e55c79126023c4007a0dfa278c6a5b5d55294b16c91a69d8d7637da9794cbfde3b939121c5610116b661642bf69624ef5770320a830099307f12cfd5dfb1f23c74bcb955ecd5db4b7249ef520a043717458741f852c13e599767c9daeeda035ac4fe43970b4f1f78ce7c744e9f3495865f90962246ef698236922af672f789bd3c0c8ec6eda8312eb7d3fe3d637861510b3766b6468e9fa5b75aef9ab744f58ddfd27267aa5a6388e72cda4f03892de897154e41dc7c13fe68e1a90fe6c23ac1bc83ac22872c44e39faee1af0bbacea1bf612167e6ba576169ece1d3fc30581f68d8633fe192917d6c5dfc1d3dd17f394849016a94a62c1b3eca4e8a3235b6',
+  [
+    [
+      << {
+        1: -31
+      } >>,
+      {
+        4: 'did:example:bob#key-p521-1',
+        -1: {
+          1: 2,
+          -1: 3,
+          -2: h'00b7e05fdeb26497b5d9cbd4326d4799fd95698b4a3243f25f5f9311943992207b340fb5fc4f216565a5a828eab2e087e555c94d0a08bb21d3a9b8238c908843246e',
+          -3: h'0179f954a3bafb4393fa57382f8b59955daf6d01fed2e05e5fbdb433beb4073d4ee9c8d2cedbca777e91a2c7fa7a1b87229d72fe6fa3e10accc422b2ae0634587dc8'
+        }
+      },
+      h'e8127dd90d6444fc50d9a0b1030e1d63ee1d02bd94634b0eaba8841c73bb7d46ede26e5bad1650c5'
+    ],
+    [
+      << {
+        1: -31
+      } >>,
+      {
+        4: 'did:example:bob#key-p521-2',
+        -1: {
+          1: 2,
+          -1: 3,
+          -2: h'003e11d3b030129d966c4f87f97d6404818a4109a49efcd8787f56dc7dd3fd5fc6ba9f4fd8fbb4d3b8ad776c9a8e6759b6c593307696bfd86aa5b1544ad0ccb54a7c',
+          -3: h'00c7482d2332b274c1c1d3e1b834c2952dedc262e297011c2df8e603d24c6604cb63f2186707480ec9fbe177b392a451895236ae1caa2588e1adff994523fe51a3dd'
+        }
+      },
+      h'0ac5da1cec6fa75952c31862814a3b33a007e86f6e77df13242d08abe77899e721046fff1265e3f3'
+    ]
+  ]
+])
+```
+
+Encoded:
+
+```text
+d860845882a501030378226170706c69636174696f6e2f646964636f6d6d2d61
+75746863727970742b63626f72054cf249d8576e3d899fa777ccc81078226170
+706c69636174696f6e2f646964636f6d6d2d656e637279707465642b63626f72
+6472637074582018e7a8efaca6e8d0a0f5658c1187d6d1e5434f9ebaf3312197
+6b80216f84f871a059036321f49614f6f044b91aadfbe8a7ef8a9697339cae8b
+cdaaaac253bc382712c3d08d0f3c36204e8f3cc54894082012569b9c845daed1
+ea04ec65c03e05b9246f5b09cb12142fe007a407179fff70bf2fbf8419370c3c
+f6ee649be2e8fe70e6f055a690d068829811da31354d5c75304c5df1f6bcad9d
+05912495dd5e3b90e7604b450e986624e21613e3adc0c1398c9d5a5c3c1f2d6a
+b99b0c47e35bf88602c3984042a261298521313d7c2928288cd0535f64c49bbe
+6a594bec7e7b5b5f7074b71f61ae0b9698d108140a6b05cd20d3a695ff51f31e
+ddbcee3f0efb2de7defafbc1789da4386b14947b829e9d7c8f50839c9aec82e4
+4f84b20d30adc7f95f8c6f98ad9d087697aaedd23f75f6fcb423ed93bab931fc
+3e446170824827f4272f162340d73f2201483b722866d24d4b1552f6c239d78c
+c82999e367fbb02774dfafbd546a110fd44b609af1409d8f5f51dff88377e23a
+dafe63a63df8cfb58e776eeaa6c661a7eac3054b4b88caf8d30283da63420361
+d82c5d81d085b74189e95fc293345038eda7f776dcf8e25d68e69f19ca29d13a
+7228d922c9d214582520d22e8abb7146f8740767a3157a4357bbc614e91fc3b7
+f9491abc356aee8effabcf8abdbd438c895eb006ce1b80f2dea9493fedc0ff56
+57fe4ed3701652f875269e2a650c207efcc8d9e522eaee75e6a9b4209275a941
+12a492f34ec8439fa24a1c75ca6a9fa60254f371ef519ae203364631373e60b7
+a58f7819e50a60f749d04bdad890a4886aba3600f2d0d9b141a826762615eba1
+792a1175297a4aa9347763d146e3c093d1b660678877bfc7e21c46985a45b6bf
+e255a6b8913ce206a4ea1a0cb4dc46e55c79126023c4007a0dfa278c6a5b5d55
+294b16c91a69d8d7637da9794cbfde3b939121c5610116b661642bf69624ef57
+70320a830099307f12cfd5dfb1f23c74bcb955ecd5db4b7249ef520a04371745
+8741f852c13e599767c9daeeda035ac4fe43970b4f1f78ce7c744e9f3495865f
+90962246ef698236922af672f789bd3c0c8ec6eda8312eb7d3fe3d637861510b
+3766b6468e9fa5b75aef9ab744f58ddfd27267aa5a6388e72cda4f03892de897
+154e41dc7c13fe68e1a90fe6c23ac1bc83ac22872c44e39faee1af0bbacea1bf
+612167e6ba576169ece1d3fc30581f68d8633fe192917d6c5dfc1d3dd17f3948
+49016a94a62c1b3eca4e8a3235b6828344a101381ea204581a6469643a657861
+6d706c653a626f62236b65792d703532312d3120a40102200321584200b7e05f
+deb26497b5d9cbd4326d4799fd95698b4a3243f25f5f9311943992207b340fb5
+fc4f216565a5a828eab2e087e555c94d0a08bb21d3a9b8238c908843246e2258
+420179f954a3bafb4393fa57382f8b59955daf6d01fed2e05e5fbdb433beb407
+3d4ee9c8d2cedbca777e91a2c7fa7a1b87229d72fe6fa3e10accc422b2ae0634
+587dc85828e8127dd90d6444fc50d9a0b1030e1d63ee1d02bd94634b0eaba884
+1c73bb7d46ede26e5bad1650c58344a101381ea204581a6469643a6578616d70
+6c653a626f62236b65792d703532312d3220a401022003215842003e11d3b030
+129d966c4f87f97d6404818a4109a49efcd8787f56dc7dd3fd5fc6ba9f4fd8fb
+b4d3b8ad776c9a8e6759b6c593307696bfd86aa5b1544ad0ccb54a7c22584200
+c7482d2332b274c1c1d3e1b834c2952dedc262e297011c2df8e603d24c6604cb
+63f2186707480ec9fbe177b392a451895236ae1caa2588e1adff994523fe51a3
+dd58280ac5da1cec6fa75952c31862814a3b33a007e86f6e77df13242d08abe7
+7899e721046fff1265e3f3
 ```

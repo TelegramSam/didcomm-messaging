@@ -2,41 +2,50 @@
 
 A DIDComm message can be signed, either in conjunction with encryption, or independently (e.g., if the message will remain unencrypted).
 
-If a plaintext message is signed and encrypted, it MUST be signed prior to encryption, and the encryption MUST be anoncrypt. This is known as a [nested JWM](https://tools.ietf.org/html/draft-looker-jwm-01#section-1.2).
+If a plaintext message is signed and encrypted, it MUST be signed prior to encryption, and the encryption MUST be anoncrypt. The signed message is then the plaintext of the anoncrypt COSE_Encrypt structure, whose `content type` header parameter is `application/didcomm-signed+cbor`.
 
 Authcrypt also uses a signature, applied *after* encryption as part of the [ESSR](#sender-authenticated-encryption) construction. That signature is defined in [Authcrypt Construction](#authcrypt-construction), and uses the algorithms below.
 
 #### Algorithms
 
-When a sender would like for a message to feature a non-repudiable digital signature, the JWAs defined below can be used within the structure of a JWS.
+When a sender would like for a message to feature a non-repudiable digital signature, the COSE algorithms defined below can be used.
 
 Implementations MUST be able to verify all of the following algorithms and MUST support signing with at least one.
 
-| Algorithm(JWA)           | Description                                                  |
-| ------------------------ | ------------------------------------------------------------ |
-| EdDSA (with crv=Ed25519) | Elliptic curve digital signature with Edwards curves and SHA-512 |
-| ES256                    | Elliptic curve digital signature with NIST p-256 curve and SHA-256 (deprecated) |
-| ES256K                   | Elliptic curve digital signature with Secp256k1 keys.        |
+| Algorithm | COSE `alg` | Description                                                  |
+| --------- | ---------- | ------------------------------------------------------------ |
+| EdDSA (with crv=Ed25519) | -8 | Elliptic curve digital signature with Edwards curves and SHA-512 |
+| ES256     | -7 | Elliptic curve digital signature with NIST p-256 curve and SHA-256 (deprecated) |
+| ES256K    | -47 | Elliptic curve digital signature with Secp256k1 keys and SHA-256, as defined in [RFC 8812](https://www.rfc-editor.org/rfc/rfc8812) |
 
 #### Construction
 
-Construct a JWS with a header like the following (substituting an appropriate `kid` value that encodes a key from the [`authentication` section of the signer's DID document](https://www.w3.org/TR/did-core/#authentication)):
+A signed message is a tagged [COSE_Sign1](https://www.rfc-editor.org/rfc/rfc9052#section-4.2) structure (CBOR tag 18), encoded according to [Encoding](#encoding):
 
-```json
-   {"typ":"JWM",
-    "kid":"did:example:123#DhPHHNNMSHPcaSgNpjjsBYpMMjsTdSzC9ByQ8aJs8vrNXy",
-    "alg":"ES256"}
+* The protected header MUST contain the algorithm (label `1`), the signer key identifier (label `4`, `kid`), and the media type (label `16`, `typ`) `application/didcomm-signed+cbor`.
+* The `kid` is a byte string containing the UTF-8 encoding of a DID URL that refers to a key in the [`authentication` section of the signer's DID document](https://www.w3.org/TR/did-core/#authentication).
+* The unprotected header is empty.
+* The payload is a byte string containing the plaintext message.
+* The signature is computed over the `Sig_structure` with context `"Signature1"` and an empty external AAD, as defined in [RFC 9052, Section 4.4](https://www.rfc-editor.org/rfc/rfc9052#section-4.4).
+
+```text
+18([
+  / protected / << {
+    1: -8,                                     / alg: EdDSA /
+    4: 'did:example:alice#key-1',              / kid /
+    16: "application/didcomm-signed+cbor"      / typ /
+  } >>,
+  / unprotected / {},
+  / payload / << { "id": "1234567890", "type": "...", "from": "did:example:alice", ... } >>,
+  / signature / h'...'
+])
 ```
 
-The `kid` MUST be a DID URI that refers to a key specified as an authorization key.
-
-The JWS payload (not shown above) is the Base64url encoded JWM.
-
-When transmitted in a normal JWM fashion, the JSON Serialization MUST be used. Either the General or Flattened form of a JWS is valid. Message recipients MUST be able to process both forms. Message senders using signed messages MAY use either form. Flatted form is sufficient, as only the message sender's signature is valid, and a single signature may be fully represented in flattened form.
+Only the message sender's signature is valid, so a single signature is sufficient; COSE_Sign (with multiple signatures) is not used.
 
 #### Verification
 
-When verifying the signature, an additional check must be performed (ideally, before verifying the JWS). The key used in the signature must be authorized to authenticate the sender by appearing in the `authentication` section of the document resolved from the DID in the `from` attribute. If this check fails, the signature is inappropriate and MUST be rejected, regardless of its cryptographic correctness.
+When verifying the signature, an additional check must be performed (ideally, before verifying the signature). The key used in the signature must be authorized to authenticate the sender by appearing in the `authentication` section of the document resolved from the DID in the `from` attribute. If this check fails, the signature is inappropriate and MUST be rejected, regardless of its cryptographic correctness.
 
 #### Uses of Signatures
 
@@ -54,51 +63,50 @@ DIDComm Messaging is based on [DIDs](https://www.w3.org/TR/did-core/) and their 
 
 A DID is rotated by sending a message of any type to the recipient to be notified of the rotation. The message MUST be encrypted, MUST use the new DID, and MUST include one additional attribute as a message header:
 
-- **from_prior**: REQUIRED. A JWT, with `sub`: new DID and `iss`: prior DID, with a signature from a key authorized by prior DID. Standard [JWT](https://datatracker.ietf.org/doc/html/rfc7519) Practices for creating and signing the JWT MUST be followed.
+- **from_prior**: REQUIRED. A byte string containing a [CBOR Web Token](https://www.rfc-editor.org/rfc/rfc8392) (CWT): a tagged COSE_Sign1 structure whose payload is a CWT claims set with `sub`: new DID and `iss`: prior DID, with a signature from a key authorized by prior DID. See [CWT Details](#cwt-details).
 
 Care should be taken when choosing when to rotate from one DID to another. The timing of the rotation may cause some lost messages if messages are arriving rapidly. Coordination must also be made with other agents representing the same DID. Rotating at the very beginning of a relationship or during a quiet period in communication is optimal.
 
-When a message is received from an unknown DID, the recipient SHOULD check for existence of the `from_prior` header. The JWT in the`from_prior` attribute is used to extract the prior DID (`iss`) and is checked to verify the validity of the rotation. The recipient then associates the message with context related to the known sender. The new DID and associated DID Document information MUST be used for further communication. The asynchronous and best-effort nature of DIDComm Messaging MAY result in a message sent prior to the rotation being received after the rotation. The message recipient MUST ignore those messages to lower security risk in the case of rotation from a potentially compromised key.
+When a message is received from an unknown DID, the recipient SHOULD check for existence of the `from_prior` header. The CWT in the `from_prior` attribute is used to extract the prior DID (`iss`) and is checked to verify the validity of the rotation. The recipient then associates the message with context related to the known sender. The new DID and associated DID Document information MUST be used for further communication. The asynchronous and best-effort nature of DIDComm Messaging MAY result in a message sent prior to the rotation being received after the rotation. The message recipient MUST ignore those messages to lower security risk in the case of rotation from a potentially compromised key.
 
-The validity of the DID Rotation is verified by checking the JWT signature against the key indicated in the `kid` header parameter. The indicated key MUST be authorized in the DID Document of the prior DID (`iss`).
+The validity of the DID Rotation is verified by checking the CWT signature against the key indicated in the `kid` header parameter. The indicated key MUST be authorized in the DID Document of the prior DID (`iss`).
 
 The `from_prior` attribute MUST be included in messages sent until the party rotating receives a message sent to the new DID. After the first rotation header is processed, the `from` header no longer contains an unknown DID on subsequent messages. As such, no further processing of the `from_prior` header is necessary; the header may then be ignored.
 
-#### JWT Details
+#### CWT Details
 
-The JWT used in the `from_prior` header is constructed as follows, with appropriate values changed.
+The CWT used in the `from_prior` header is a tagged COSE_Sign1 structure, encoded according to [Encoding](#encoding):
 
-**Header**:
+* The protected header MUST contain the algorithm (label `1`), the key identifier (label `4`, the UTF-8 encoding of a DID URL of a key authorized in the prior DID), and the media type (label `16`, `typ`) `application/cwt`.
+* The payload is a CWT claims set, a map with integer keys as defined in [RFC 8392](https://www.rfc-editor.org/rfc/rfc8392#section-3), containing `iss` (label `1`, the prior DID), `sub` (label `2`, the new DID), and `iat` (label `6`). The Issued At (`iat`) claim MUST be the time of the DID rotation, not of the message being sent.
 
-```json
-{
-  "typ": "JWT",
-  "alg": "EdDSA",
-  "crv": "ED25519",
-  "kid": "<key id authorized in prior DID>"
-}
-```
-
-**Payload**:
-
-The Issued At (`iat`) JWT property MUST be the datetime of the DID rotation, not of the message being sent.
-
-```jsonc
-{
-  "sub": "<new DID URI>",
-  "iss": "<prior DID URI>",
-  "iat": 1516239022 
-}
+```text
+18([
+  / protected / << {
+    1: -8,                                     / alg: EdDSA /
+    4: 'did:example:alice#key-1',              / kid, authorized in prior DID /
+    16: "application/cwt"                      / typ /
+  } >>,
+  / unprotected / {},
+  / payload / << {
+    1: "did:example:alice",                    / iss: prior DID /
+    2: "did:example:alice2",                   / sub: new DID /
+    6: 1516239022                              / iat /
+  } >>,
+  / signature / h'...'
+])
 ```
 
 #### Example Message Rotating DID
+
+Shown in its [JSON View](#json-view); `from_prior` is a byte string, shown base64url encoded.
 
 ```json
 {
   "id": "1234567890",
   "type": "<message-type-uri>",
   "from": "did:example:alice2",
-  "from_prior": "<JWT with sub:did:example:alice2 and iss:did:example:alice>",
+  "from_prior": "<CWT with sub:did:example:alice2 and iss:did:example:alice>",
   "to": ["did:example:bob"],
   "created_time": 1516269022,
   "expires_time": 1516385931,
@@ -118,5 +126,5 @@ The Issued At (`iat`) JWT property MUST be the datetime of the DID rotation, not
 
 A relationship may be ended by rotating the DID used in the relationship to nothing. This works the same way as described above, with the following differences:
 
-- Omit 'sub' in the `from_prior` JWT.
+- Omit `sub` in the `from_prior` CWT.
 - Send the message without a `from` attribute of the message.

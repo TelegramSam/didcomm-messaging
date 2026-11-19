@@ -77,7 +77,7 @@ A `discover-features/disclose` message looks like this:
 }
 ```
 
-The `disclosures` field is a JSON array of zero or more **disclosure objects** that describe a feature. Each descriptor has a `feature-type` field that contains data corresponding to `feature-type` in a query object, and an `id` field that unambiguously identifies a single item of that feature type. When the item is a protocol, the disclosure object may also contain a `roles` array that enumerates the roles the responding agent can play in the associated protocol. Future feature types may add additional optional fields, though no other fields are being standardized with this version of the spec.
+The `disclosures` field is an array of zero or more **disclosure objects** that describe a feature. Each descriptor has a `feature-type` field that contains data corresponding to `feature-type` in a query object, and an `id` field that unambiguously identifies a single item of that feature type. When the item is a protocol, the disclosure object may also contain a `roles` array that enumerates the roles the responding agent can play in the associated protocol. Future feature types may add additional optional fields, though no other fields are being standardized with this version of the spec.
 
 Disclosures messages say, "Here are some features I support (that matched your queries)."
 

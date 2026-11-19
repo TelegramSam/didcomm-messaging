@@ -20,7 +20,7 @@ The `id` of the message passed in a URL or a QR code is used as the `pthid` on a
 
 Each message passed this way must be contained within an `out-of-band` message, as described below.
 
-The out-of-band protocol consists in a single message that is sent by the *sender*.
+The out-of-band protocol consists in a single message that is sent by the *sender*. It is shown here in its [JSON View](#json-view).
 
 ```jsonc
 {
@@ -38,9 +38,9 @@ The out-of-band protocol consists in a single message that is sent by the *sende
   "attachments": [
     {
         "id": "request-0",
-        "media_type": "application/json",
+        "media_type": "application/didcomm-plain+cbor",
         "data": {
-            "json": "<json of protocol message>"
+            "value": "<protocol message>"
         }
     }
   ]
@@ -58,7 +58,7 @@ The items in the message are:
   These identify a *profile* of DIDComm Messaging that the endpoint supports.
   If `accept` is not specified, the sender uses its preferred choice for sending a message to the endpoint.
   Please see [Negotiating Compatibility](#negotiating-compatibility) for details.
-- `attachments` - OPTIONAL. An array of attachments that will contain the invitation messages in order of preference that the receiver can use in responding to the message. Each message in the array is a rough equivalent of the others, and all are in pursuit of the stated `goal` and `goal_code`. Only one of the messages should be chosen and acted upon. (While the JSON form of the attachment is used in the example above, the sender could choose to use the base64 form.)
+- `attachments` - OPTIONAL. An array of attachments that will contain the invitation messages in order of preference that the receiver can use in responding to the message. Each message in the array is a rough equivalent of the others, and all are in pursuit of the stated `goal` and `goal_code`. Only one of the messages should be chosen and acted upon. (While the `value` form of the attachment is used in the example above, the sender could choose to attach the encoded message in `bytes`.)
 
 When encoding a message in a URL or QR code, the _sender_ does not know which protocols are supported by the _recipient_ of the message. Encoding multiple alternative messages is a form of optimistic protocol negotiation that allows multiple supported protocols without coordination
 
@@ -66,12 +66,12 @@ When encoding a message in a URL or QR code, the _sender_ does not know which pr
 
 Using a standard message encoding allows for easier interoperability between multiple projects and software platforms. Using a URL for that standard encoding provides a built in fallback flow for users who are unable to automatically process the message. Those new users will load the URL in a browser as a default behavior, and may be presented with instructions on how to install software capable of processing the message. Already onboarded users will be able to process the message without loading in a browser via mobile app URL capture, or via capability detection after being loaded in a browser.
 
-The standard message format is a URL with a Base64URLEncoded plaintext JWM json object as a query parameter.
+The standard message format is a URL with a base64url encoded plaintext message as a query parameter.
 
 The URL format is as follows, with some elements described below:
 
 ```text
-https://<domain>/<path>?_oob=<encodedplaintextjwm>
+https://<domain>/<path>?_oob=<encodedplaintext>
 ```
 
 `<domain>` and `<path>` should be kept as short as possible, and the full URL should return human readable instructions when loaded in a browser. This is intended to aid new users. The `_oob` query parameter is required and is reserved to contain the DIDComm message string. Additional path elements or query parameters are allowed, and can be leveraged to provide coupons or other promise of payment for new users.
@@ -80,17 +80,15 @@ https://<domain>/<path>?_oob=<encodedplaintextjwm>
 
 > When this spec was written, the `didcomm://` URL scheme was in active use for deep linking in mobile apps, and had features that intersect with the OOB protocol described here. That scheme is defined elsewhere; we only note it here to advise against its overloading for other purposes.
 
-The `<encodedplaintextjwm>` is a JWM plaintext message that has been base64-url encoded.
+The `<encodedplaintext>` is a plaintext message, encoded according to [Encoding](#encoding), that has been [base64url](https://www.rfc-editor.org/rfc/rfc4648#section-5) encoded without padding. Base64url encoding is used here only because a URL must be text.
 
 ```javascript
-encodedplaintextjwm = b64urlencode(<plaintextjwm>)
+encodedplaintext = b64urlencode(<plaintext CBOR bytes>)
 ```
-
-During encoding, whitespace from the json string should be eliminated to keep the resulting out-of-band message string as short as possible.
 
 ##### Example Out-of-Band Message Encoding
 
-Invitation:
+Invitation, shown in its [JSON View](#json-view):
 
 ```json
 {
@@ -98,37 +96,44 @@ Invitation:
   "id": "69212a3a-d068-4f9d-a2dd-4741bca89af3",
   "from": "did:example:alice",
   "body": {
-      "goal_code": "",
-      "goal": ""
+    "goal_code": "",
+    "goal": ""
   },
   "attachments": [
-      {
-          "id": "request-0",
-          "media_type": "application/json",
-          "data": {
-              "json": "<json of protocol message>"
-          }
+    {
+      "id": "request-0",
+      "media_type": "application/didcomm-plain+cbor",
+      "data": {
+        "value": "<protocol message>"
       }
+    }
   ]
 }
 ```
 
-Whitespace removed:
+Encoded (242 bytes):
 
-```json
-{"type":"https://didcomm.org/out-of-band/2.0/invitation","id":"69212a3a-d068-4f9d-a2dd-4741bca89af3","from":"did:example:alice","body":{"goal_code":"","goal":""},"attachments":[{"id":"request-0","media_type":"application/json","data":{"json":"<json of protocol message>"}}]}
+```text
+a5626964782436393231326133612d643036382d346639642d613264642d3437
+3431626361383961663364626f6479a264676f616c6069676f616c5f636f6465
+606466726f6d716469643a6578616d706c653a616c6963656474797065782e68
+747470733a2f2f646964636f6d6d2e6f72672f6f75742d6f662d62616e642f32
+2e302f696e7669746174696f6e6b6174746163686d656e747381a36269646972
+6571756573742d306464617461a16576616c7565723c70726f746f636f6c206d
+6573736167653e6a6d656469615f74797065781e6170706c69636174696f6e2f
+646964636f6d6d2d706c61696e2b63626f72
 ```
 
 Base 64 URL Encoded:
 
 ```text
-eyJ0eXBlIjoiaHR0cHM6Ly9kaWRjb21tLm9yZy9vdXQtb2YtYmFuZC8yLjAvaW52aXRhdGlvbiIsImlkIjoiNjkyMTJhM2EtZDA2OC00ZjlkLWEyZGQtNDc0MWJjYTg5YWYzIiwiZnJvbSI6ImRpZDpleGFtcGxlOmFsaWNlIiwiYm9keSI6eyJnb2FsX2NvZGUiOiIiLCJnb2FsIjoiIn0sImF0dGFjaG1lbnRzIjpbeyJpZCI6InJlcXVlc3QtMCIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiZGF0YSI6eyJqc29uIjoiPGpzb24gb2YgcHJvdG9jb2wgbWVzc2FnZT4ifX1dfQ
+pWJpZHgkNjkyMTJhM2EtZDA2OC00ZjlkLWEyZGQtNDc0MWJjYTg5YWYzZGJvZHmiZGdvYWxgaWdvYWxfY29kZWBkZnJvbXFkaWQ6ZXhhbXBsZTphbGljZWR0eXBleC5odHRwczovL2RpZGNvbW0ub3JnL291dC1vZi1iYW5kLzIuMC9pbnZpdGF0aW9ua2F0dGFjaG1lbnRzgaNiaWRpcmVxdWVzdC0wZGRhdGGhZXZhbHVlcjxwcm90b2NvbCBtZXNzYWdlPmptZWRpYV90eXBleB5hcHBsaWNhdGlvbi9kaWRjb21tLXBsYWluK2Nib3I
 ```
 
 Example URL:
 
 ```text
-https://example.com/path?_oob=eyJ0eXBlIjoiaHR0cHM6Ly9kaWRjb21tLm9yZy9vdXQtb2YtYmFuZC8yLjAvaW52aXRhdGlvbiIsImlkIjoiNjkyMTJhM2EtZDA2OC00ZjlkLWEyZGQtNDc0MWJjYTg5YWYzIiwiZnJvbSI6ImRpZDpleGFtcGxlOmFsaWNlIiwiYm9keSI6eyJnb2FsX2NvZGUiOiIiLCJnb2FsIjoiIn0sImF0dGFjaG1lbnRzIjpbeyJpZCI6InJlcXVlc3QtMCIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiZGF0YSI6eyJqc29uIjoiPGpzb24gb2YgcHJvdG9jb2wgbWVzc2FnZT4ifX1dfQ
+https://example.com/path?_oob=pWJpZHgkNjkyMTJhM2EtZDA2OC00ZjlkLWEyZGQtNDc0MWJjYTg5YWYzZGJvZHmiZGdvYWxgaWdvYWxfY29kZWBkZnJvbXFkaWQ6ZXhhbXBsZTphbGljZWR0eXBleC5odHRwczovL2RpZGNvbW0ub3JnL291dC1vZi1iYW5kLzIuMC9pbnZpdGF0aW9ua2F0dGFjaG1lbnRzgaNiaWRpcmVxdWVzdC0wZGRhdGGhZXZhbHVlcjxwcm90b2NvbCBtZXNzYWdlPmptZWRpYV90eXBleB5hcHBsaWNhdGlvbi9kaWRjb21tLXBsYWluK2Nib3I
 ```
 
 DIDComm message URLs can be transferred via any method that can send text, including an email, SMS, posting on a website, or QR Code.
@@ -142,9 +147,9 @@ Subject: Your request to connect and receive your graduate verifiable credential
 
 Dear Alice,
 
-To receive your Faber College graduation certificate, click here to [connect](https://example.com/path?_oob=eyJ0eXBlIjoiaHR0cHM6Ly9kaWRjb21tLm9yZy9vdXQtb2YtYmFuZC8yLjAvaW52aXRhdGlvbiIsImlkIjoiNjkyMTJhM2EtZDA2OC00ZjlkLWEyZGQtNDc0MWJjYTg5YWYzIiwiZnJvbSI6ImRpZDpleGFtcGxlOmFsaWNlIiwiYm9keSI6eyJnb2FsX2NvZGUiOiIiLCJnb2FsIjoiIn0sImF0dGFjaG1lbnRzIjpbeyJpZCI6InJlcXVlc3QtMCIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiZGF0YSI6eyJqc29uIjoiPGpzb24gb2YgcHJvdG9jb2wgbWVzc2FnZT4ifX1dfQ with us, or paste the following into your browser:
+To receive your Faber College graduation certificate, click here to [connect](https://example.com/path?_oob=pWJpZHgkNjkyMTJhM2EtZDA2OC00ZjlkLWEyZGQtNDc0MWJjYTg5YWYzZGJvZHmiZGdvYWxgaWdvYWxfY29kZWBkZnJvbXFkaWQ6ZXhhbXBsZTphbGljZWR0eXBleC5odHRwczovL2RpZGNvbW0ub3JnL291dC1vZi1iYW5kLzIuMC9pbnZpdGF0aW9ua2F0dGFjaG1lbnRzgaNiaWRpcmVxdWVzdC0wZGRhdGGhZXZhbHVlcjxwcm90b2NvbCBtZXNzYWdlPmptZWRpYV90eXBleB5hcHBsaWNhdGlvbi9kaWRjb21tLXBsYWluK2Nib3I with us, or paste the following into your browser:
 
-https://example.com/path?_oob=eyJ0eXBlIjoiaHR0cHM6Ly9kaWRjb21tLm9yZy9vdXQtb2YtYmFuZC8yLjAvaW52aXRhdGlvbiIsImlkIjoiNjkyMTJhM2EtZDA2OC00ZjlkLWEyZGQtNDc0MWJjYTg5YWYzIiwiZnJvbSI6ImRpZDpleGFtcGxlOmFsaWNlIiwiYm9keSI6eyJnb2FsX2NvZGUiOiIiLCJnb2FsIjoiIn0sImF0dGFjaG1lbnRzIjpbeyJpZCI6InJlcXVlc3QtMCIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiZGF0YSI6eyJqc29uIjoiPGpzb24gb2YgcHJvdG9jb2wgbWVzc2FnZT4ifX1dfQ
+https://example.com/path?_oob=pWJpZHgkNjkyMTJhM2EtZDA2OC00ZjlkLWEyZGQtNDc0MWJjYTg5YWYzZGJvZHmiZGdvYWxgaWdvYWxfY29kZWBkZnJvbXFkaWQ6ZXhhbXBsZTphbGljZWR0eXBleC5odHRwczovL2RpZGNvbW0ub3JnL291dC1vZi1iYW5kLzIuMC9pbnZpdGF0aW9ua2F0dGFjaG1lbnRzgaNiaWRpcmVxdWVzdC0wZGRhdGGhZXZhbHVlcjxwcm90b2NvbCBtZXNzYWdlPmptZWRpYV90eXBleB5hcHBsaWNhdGlvbi9kaWRjb21tLXBsYWluK2Nib3I
 
 If you don't have an identity agent for holding credentials, you will be given instructions on how you can get one.
 
@@ -160,7 +165,7 @@ Example URL encoded as a QR Code:
 
 #### Short URL Message Retrieval
 
-It seems inevitable that the length of some DIDComm messages will be too long to produce a useable QR code. Techniques to avoid unusable QR codes have been presented above, including using attachment links for requests, minimizing the routing of the response and eliminating unnecessary whitespace in the JSON. However, at some point a _sender_ may need generate a very long URL. In that case, a short URL message retrieval redirection should be implemented by the sender as follows:
+It seems inevitable that the length of some DIDComm messages will be too long to produce a useable QR code. Techniques to avoid unusable QR codes have been presented above, including using attachment links for requests, minimizing the routing of the response and keeping the encoded message small. However, at some point a _sender_ may need generate a very long URL. In that case, a short URL message retrieval redirection should be implemented by the sender as follows:
 
 - The sender should generate and track a GUID for the out-of-band message URL.
 - The shortened version should be: `https://example.com/path?_oobid=5f0e3ffb-3f92-4648-9868-0d6f8889e6f3`. Note the replacement of the query parameter `_oob` with `_oobid` when using shortened URL.

@@ -54,7 +54,7 @@ The only message in this protocol is the `forward` message. A simple and common 
 ```
 
 - `next` - REQUIRED. The identifier of the party to send the attached message to.
-- `attachments` - REQUIRED. The DIDComm message(s) to send to the party indicated in the `next` body attribute. This content should be encrypted for the next recipient.
+- `attachments` - REQUIRED. The DIDComm message(s) to send to the party indicated in the `next` body attribute, each carried as a byte string in the `bytes` member of the attachment `data`, with `media_type` set to its media type. This content should be encrypted for the next recipient.
 
 When the internal message expires, it's a good idea to also include an expiration for forward requests. Include the `expires_time` header with the appropriate value.
 
@@ -111,7 +111,7 @@ This leads to a rule of thumb rather than a strong normative requirement: a send
 
 The details of key representation are described in the [Verification Methods section of the DID Core Spec](https://www.w3.org/TR/did-core/#verification-methods).
 
-Keys used in a signed JWM are declared in the DID Document's `authentication` section.
+Keys used in a signed message are declared in the DID Document's `authentication` section.
 
 #### Service Endpoint
 

@@ -2,7 +2,7 @@
 
 ### Versioning
 
-This version of the standard is known as "DIDComm v2" &mdash; acknowledging the fact that a [v1 generation of DIDComm specs](https://github.com/hyperledger/aries-rfcs/blob/master/concepts/0005-didcomm/README.md) was incubated under the Hyperledger Aries project umbrella. The v1 specs are close conceptual cousins, but use a slightly different encryption envelope, and base their plaintext format on arbitrary JSON instead of JWMs.
+This version of the standard is known as "DIDComm v3". It follows [DIDComm v2](https://identity.foundation/didcomm-messaging/spec/v2.1), which used JSON and JOSE, and a [v1 generation of DIDComm specs](https://github.com/hyperledger/aries-rfcs/blob/master/concepts/0005-didcomm/README.md) incubated under the Hyperledger Aries project umbrella. DIDComm v3 keeps the plaintext message model, routing, and protocols of v2, but encodes all messages in deterministic CBOR, uses COSE envelopes, and replaces ECDH-1PU authenticated encryption with ESSR.
 
 Future evolutions of the spec will follow [semver](https://semver.org) conventions. Minor updates that add features without breaking compatibility will carry a minor version number update: 2.1, 2.2, and so forth. Breaking changes will prompt a major version change.
 
@@ -16,9 +16,13 @@ Each DIDComm extension is described in a specification of its own. Software that
 
 #### Additional Encodings
 
-DIDComm messages are JSON encoded (based on the JOSE family of specs) at the encryption, signature, and content level. Future encodings might introduce binary serializations. Each innovation like this MUST specify a deterministic and reliable method for indicating the alternative encoding used.
+DIDComm messages are CBOR encoded (based on the COSE family of specs) at the encryption, signature, and content level. Future encodings MUST specify a deterministic and reliable method for indicating the alternative encoding used, such as a distinct media type and profile.
 
-At multiple points in the creation of this spec the community discussed switching to CBOR as a primary encoding format to replace JSON. Two reasons prevented that switch: The maturity of the JSON related standards as compared to CBOR related standards, and the cost of switching so late in spec development.
+During the development of DIDComm v2, the community discussed switching to CBOR as a primary encoding format, but deferred it because of the relative maturity of JSON related standards and the cost of switching late in spec development. DIDComm v3 makes that switch: COSE is now a mature standard, CBOR carries binary data without base64 overhead, and the [JSON View](#json-view) preserves the convenience of reading and writing plaintext messages as JSON.
+
+#### Sessions
+
+DIDComm v3 authcrypt is non-repudiable. A future session mechanism, in which parties establish a shared key with an interactive handshake, is expected to provide authenticated messaging that is repudiable, along with stronger forward secrecy.
 
 ### Beyond Messaging
 

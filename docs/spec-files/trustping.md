@@ -23,7 +23,7 @@ new interaction in which they become the sender.
 The trust ping interaction begins when `sender`
 creates a `ping` message like this:
 
-```JSON
+```json
 {
   "type": "https://didcomm.org/trust-ping/2.0/ping",
   "id": "518be002-de8e-456e-b3d5-8fe472477a86",
@@ -42,7 +42,7 @@ When the message arrives at the receiver, assuming that `response_requested`
 is not `false`, the receiver should reply as quickly as possible with a
 `ping-response` message that looks like this:
 
-```JSON
+```json
 {
   "type": "https://didcomm.org/trust-ping/2.0/ping-response",
   "id": "e002518b-456e-b3d5-de8e-7a86fe472847",
