@@ -102,3 +102,11 @@ Each question lists the options and the one chosen for now.
   - Replies to session messages MUST be sent in the session, because a session DID has no keys.
   - The whole receive is atomic (question 11).
   - The integer range of `n` and `pn` is now set.
+- **Round 3 (spec d32296d5).**
+  - Both implementations pass all 13 session scenarios against themselves and each other (52 of 52), and the full TS × C# suite passes 988 of 988, with 4 notes that predate sessions.
+  - A third implementation, `tools/session_vectors.py` in the conformance repository, rebuilds both members from the seeds in Python with OpenSSL's ML-KEM. It reproduces every session DID and session message byte for byte.
+  - Its output is the Test Vectors appendix of the pqdr suite.
+  - The remaining findings were editorial:
+    - a `propose` names exactly one responder;
+    - the `service` value contains only text, maps and arrays;
+    - session problem reports are defined in one place.
