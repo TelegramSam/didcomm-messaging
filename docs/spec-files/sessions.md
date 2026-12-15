@@ -51,8 +51,10 @@ The examples in this section are shown in the [JSON View](#json-view); suite par
 }
 ```
 
+The `to` of a `propose` MUST contain exactly one DID: the responder's parent DID. The `from` of the `accept` is that DID.
+
 - `suites` - REQUIRED. A non-empty array of suite offers, in the initiator's order of preference. Each offer is a map with `suite`, the suite URI, and `params`, a map whose contents the suite defines. A suite URI MUST NOT appear in more than one offer.
-- `service` - REQUIRED. The `serviceEndpoint` value (a map, or an array of maps, as in [Service Endpoint](#service-endpoint)) through which the initiator will receive session messages. It becomes the service of the initiator's session DID document.
+- `service` - REQUIRED. The `serviceEndpoint` value (a map, or an array of maps, as in [Service Endpoint](#service-endpoint)) through which the initiator will receive session messages. It becomes the service of the initiator's session DID document. It MUST contain only text strings, maps and arrays.
 
 <span class="req" id="req-session-register-initiator"></span>The `propose` determines the initiator's session DID (see [did:session](./did-session/)). Before sending `propose`, the initiator MUST be ready to receive messages addressed to that DID at `service`; when `service` names a mediator, the initiator registers the session DID with the mediator first. If the proposal is declined or never accepted, the initiator deletes the session DID and its registration.
 
@@ -88,7 +90,7 @@ The examples in this section are shown in the [JSON View](#json-view); suite par
 
 <span class="req" id="req-session-choose"></span>The responder chooses one offer whose suite it supports and whose `params` are valid for that suite; an offer whose `params` the suite rejects is treated as an offer of an unsupported suite. A responder that does not accept the proposal, because no offer is usable or for any other reason, replies with a [problem report](#problem-reports) whose `pthid` is the `id` of the `propose` and whose `code` is `e.p.session.declined`. It does not send `accept`.
 
-<span class="req" id="req-session-accept-check"></span>The initiator MUST ignore an `accept` whose `thid` is not the `id` of a `propose` it sent and is waiting on, or whose `from` is not the parent DID it sent that `propose` to; ignoring it leaves the proposal unchanged. If such an `accept` is otherwise invalid (it names a suite that was not offered, or the suite rejects its `params` or the key schedule fails), the initiator MUST abandon the proposal: it deletes the proposal and its session DID, as for a declined proposal, and MAY send the `e.p.session.failed` problem report described in [Receiving a Session Message](#receiving-a-session-message).
+<span class="req" id="req-session-accept-check"></span>The initiator MUST ignore an `accept` whose `thid` is not the `id` of a `propose` it sent and is waiting on, or whose `from` is not the parent DID it sent that `propose` to; ignoring it leaves the proposal unchanged. If such an `accept` is otherwise invalid (it names a suite that was not offered, or the suite rejects its `params` or the key schedule fails), the initiator MUST abandon the proposal: it deletes the proposal and its session DID, as for a declined proposal, and MAY send an `e.p.session.failed` problem report (see [Session Problem Codes](#session-problem-codes)).
 
 #### Establishing the session
 
@@ -153,7 +155,7 @@ To send a plaintext message in a session, the sender sets `from` to its own sess
 
 The recipient of a message for an unknown session DID cannot tell who sent it, and so cannot report the problem. <span class="req" id="req-session-failed"></span>When a message for a session that the recipient holds is decrypted in step 3 but fails in step 4 or 5, the recipient MAY send a problem report with code `e.p.session.failed` and with `pthid` set to the `id` of the session's `propose`, as authcrypt from its parent DID to the other member's parent DID. The recipient MUST NOT send it when decryption fails in step 3: anyone who sees a session DID can send undecryptable messages to it, and must not be able to end the session that way. A member that receives this problem report SHOULD delete the session state, and can then set up a new session or send ordinary DIDComm messages.
 
-<span class="req" id="req-session-reports"></span>The `e.p.session.declined` and `e.p.session.failed` problem reports MUST be sent as authcrypt from the sender's parent DID to the other party's parent DID. A recipient MUST act on one only if it arrived inside an authcrypt layer from the parent DID of the other party of the session or proposal identified by its `pthid`; it ignores any other. Problem reports about session messages are never sent inside the session, because a member that reports a failure cannot assume that the session still works.
+<span class="req" id="req-session-reports"></span>The `e.p.session.declined` and `e.p.session.failed` problem reports MUST be sent inside an authcrypt layer (authcrypt or anoncrypt(authcrypt)) from the sender's parent DID to the other party's parent DID, with `pthid` set to the `id` of the session's `propose`. A recipient MUST act on one only if it arrived inside an authcrypt layer from the parent DID of the other party of the session or proposal identified by its `pthid`; it ignores any other. Problem reports about session messages are never sent inside the session, because a member that reports a failure cannot assume that the session still works.
 
 ### Session Suites
 
@@ -176,7 +178,7 @@ The baseline suite is the [post-quantum hybrid double ratchet](./session-pqdr/),
 | Code | Meaning |
 |---|---|
 | `e.p.session.declined` | The responder does not accept the proposed session, for example because it supports none of the offered suites. |
-| `e.p.session.failed` | A message in the session could not be processed. The session cannot continue. |
+| `e.p.session.failed` | An `accept`, or an authenticated message in the session, could not be processed. The session cannot continue. |
 
 ### Security and Privacy Considerations
 
