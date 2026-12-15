@@ -77,3 +77,28 @@ Each question lists the options and the one chosen for now.
 10. **Session lifetime.** No expiry and no rekeying in this version (D12).
     - Options: (a) none; (b) an optional `expires_time` in `propose`.
     - **Best guess: (a)**.
+11. **State after a failure later in receiving.** The suite has decrypted and authenticated a message, but a later check fails: the plaintext is invalid, the `from` is wrong, or the message has expired.
+    - Options: (a) keep the suite's state change; (b) roll the whole receive back.
+    - **Decision (round 2): (b)**. It is one simple rule: a rejected message changes nothing. Round 1 had chosen (a); the C# implementation had already done (b).
+12. **Replays from an earlier ratchet chain.** With fixed header keys (question 2), such a replay fails at decryption, not at the replay check.
+    - Options: (a) accept this, and let either error be reported; (b) rotate header keys as Signal's header-encryption variant does; (c) remember every ratchet key ever received.
+    - **Best guess: (a)**. The message is rejected either way, and the state is restored.
+13. **Invalid `accept`.** An `accept` from a party other than the one the propose went to could come from anyone who learned the propose id.
+    - Choice: ignore it, so no third party can cancel a proposal. An invalid `accept` from the right party abandons the proposal.
+14. **Invalid offer parameters.** An offer whose parameters the suite rejects is treated like an offer of an unsupported suite, so one bad offer does not block the others.
+15. **Problem reports in sessions.** `declined` and `failed` are always sent as authcrypt between the parent DIDs, never inside the session. They are acted on only when they come from the other party of that session. No `e.m.req.time` report is sent for an expired session message.
+16. **`MAX_SKIP` scope.** No single message may skip more than `MAX_SKIP` keys of one chain. A member may also cap the total number of stored skipped keys at `MAX_SKIP`, dropping the oldest first.
+
+## Validation log
+
+- **Round 1 (spec 5568208f).** The TypeScript implementation passed all 11 session scenarios against itself and reported 16 findings. They are resolved in the spec as questions 11–16 above, plus these wording fixes:
+  - the plaintext `to` is exactly `[recipient session DID]`;
+  - only an *established* session accepts session messages;
+  - no reply is sent to a setup message that did not arrive inside authcrypt;
+  - did:session documents use the JSON View of the service.
+- **Round 2 (both implementations).** The C# implementation also passed all 11 scenarios. TS × C# passed 44 of 44, and the deterministic transcripts were byte-identical. It reported 12 findings:
+  - **Security, unknown key-share.** The transcript hash did not include the parent DIDs. A malicious party could relay Alice's `propose` to Carol under its own DID, and Carol's `accept` back, leaving Alice and Carol in a session where each believes the peer is the relay. Fixed: `TH` now includes `propose.from` and `accept.from`. The session DIDs are unchanged; the keys now differ for the two victims.
+  - **Security, outsiders ending sessions.** `e.p.session.failed` could be triggered by anyone sending junk to a visible session DID. Fixed: it MUST NOT be sent for a decryption failure, only for an authenticated message that fails a later check.
+  - Replies to session messages MUST be sent in the session, because a session DID has no keys.
+  - The whole receive is atomic (question 11).
+  - The integer range of `n` and `pn` is now set.

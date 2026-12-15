@@ -132,14 +132,14 @@ where `nonce_h` is 12 fresh random bytes and `aad` is the UTF-8 bytes of the rec
 
 <span class="req" id="req-pqdr-receive"></span>The recipient finds the session by `sid` (the DIDComm specification's [Receiving a Session Message](../#receiving-a-session-message)), and then MUST perform these steps:
 
-1. Verifies that the protected header has exactly the entries listed in [Message Format](#message-format), with values of the right types, and that the unprotected header is empty. Splits `hdr` into `nonce_h` (12 bytes) and the rest, and decrypts the header with `HKr`, `aad = sid`. It decodes the header and checks that it is a map with exactly the keys `dh` (32-byte byte string), `n` and `pn` (unsigned integers).
+1. Verifies that the protected header has exactly the entries listed in [Message Format](#message-format), with values of the right types (`typ` having been checked by the DIDComm specification's receiving step 1), and that the unprotected header is empty. Splits `hdr` into `nonce_h` (12 bytes) and the rest, and decrypts the header with `HKr`, `aad = sid`. It decodes the header and checks that it is a map with exactly the keys `dh` (32-byte byte string), `n` and `pn` (unsigned integers less than 2^32).
 2. If (`dh`, `n`) is in `SKIPPED`, takes that message key out of `SKIPPED` and continues at step 6.
 3. If `dh` differs from `DHr`: performs `SkipMessageKeys(pn)`, then `DHRatchet(dh)`.
 4. Performs `SkipMessageKeys(n)`. If `n < Nr` (an earlier message of the current chain that is not in `SKIPPED`), rejects the message: it is a replay, or its key was discarded.
 5. `(CKr, mk) = KDF_CK(CKr)`; `Nr = Nr + 1`.
 6. `(key, nonce) = KDF_MK(mk)`; verifies that the IV in the protected header equals `nonce`; decrypts the ciphertext.
 
-<span class="req" id="req-pqdr-atomic"></span>If any step fails, the recipient MUST reject the message and MUST leave its session state exactly as it was before step 1. A message key is used once: after a successful decryption it is not kept, so a replayed message fails in step 4.
+<span class="req" id="req-pqdr-atomic"></span>If any step fails, the recipient MUST reject the message and MUST leave its session state exactly as it was before step 1 (and, as the DIDComm specification requires, the state is also restored if a later step of [Receiving a Session Message](../#receiving-a-session-message) fails). A message key is used once: after a successful decryption it is not kept. A replay of a message from the current receiving chain is therefore rejected in step 4. A replay of a message from an earlier chain is rejected in step 6 (or earlier, if the recipient remembers earlier ratchet keys and rejects messages that name one): its header names an earlier ratchet key, so step 3 performs a ratchet step that yields a different message key, decryption fails, and the state is restored.
 
     SkipMessageKeys(until):
         if CKr is none: return
@@ -155,7 +155,7 @@ where `nonce_h` is 12 fresh random bytes and `aad` is the UTF-8 bytes of the rec
         DHs = new X25519 key pair
         (RK, CKs) = KDF_RK(RK, X25519(DHs.private, DHr))
 
-<span class="req" id="req-pqdr-max-skip"></span>`MAX_SKIP` is 1000. A member MAY delete skipped message keys after a time or when it holds more than `MAX_SKIP` of them, oldest first; a message whose key was deleted is rejected.
+<span class="req" id="req-pqdr-max-skip"></span>`MAX_SKIP` is 1000. Each call of `SkipMessageKeys` MUST reject a message that would skip more than `MAX_SKIP` keys of one chain. Separately, a member MAY delete skipped message keys after a time, or when `SKIPPED` holds more than `MAX_SKIP` keys in total, oldest first; a message whose key was deleted is rejected.
 
 The member that authenticated the message is the other member of the session: only the two members hold the chain keys. The [Session Messages](../#session-messages) rules then require the plaintext `from` to be that member's session DID.
 

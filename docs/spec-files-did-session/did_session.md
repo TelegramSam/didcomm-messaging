@@ -47,7 +47,7 @@ Because `propose.body` contains fresh handshake data, two sessions never share a
 }
 ```
 
-The document contains no verification methods. Messages addressed to a session DID are protected by the session's suite, not by keys in a DID document, so a sender never encrypts to a session DID with anoncrypt or authcrypt.
+The `serviceEndpoint` is the `service` value of the setup message body. It contains only text strings, maps and arrays, so its [JSON View](../#json-view) is the same value; a resolver that returns a JSON document uses that view. The document contains no verification methods. Messages addressed to a session DID are protected by the session's suite, not by keys in a DID document, so a sender never encrypts to a session DID with anoncrypt or authcrypt.
 
 ## Operations
 
