@@ -52,7 +52,7 @@ When verifying the signature, an additional check must be performed (ideally, be
 
 #### Uses of Signatures
 
-* Non-Repudiation: Authcrypt messages are non-repudiable, since they are signed by the sender; anoncrypt messages are repudiable, but do not authenticate the sender. If the plaintext itself must be provable to third parties, or if non-repudiation is required while hiding the sender from parties other than the recipient, the message MUST be signed before (anonymous) encryption. Repudiable authenticated messaging is planned to be provided by a future DIDComm session mechanism.
+* Non-Repudiation: Authcrypt messages are non-repudiable, since they are signed by the sender; anoncrypt messages are repudiable, but do not authenticate the sender. If the plaintext itself must be provable to third parties, or if non-repudiation is required while hiding the sender from parties other than the recipient, the message MUST be signed before (anonymous) encryption. Authenticated messages that are repudiable are available inside a [session](#sessions).
 
 * Tamper Resistance: Messages that are shared without encrypting (e.g., [Out of Band Invitations](#invitation)) may be signed to provide tamper resistance.
 

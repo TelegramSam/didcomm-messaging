@@ -42,7 +42,7 @@ Authcrypt provides the following properties:
 
 Authcrypt messages are **non-repudiable**. The signature can be verified by anyone who holds the authcrypt message, and proves that the sender produced the ciphertext for the identified recipient keys. A recipient that discloses the content encryption key can additionally prove the content of the message to third parties. Senders that require authenticated but repudiable communication cannot obtain it from authcrypt.
 
-> Note: Repudiable authenticated messaging is planned to be provided by a future DIDComm session mechanism, in which parties establish a shared key with an interactive handshake and then authenticate messages under that shared key. Sessions are not yet defined by this specification.
+> Note: Parties that need authenticated messages that are repudiable can set up a [session](#sessions). Session messages are authenticated with keys that both members hold, so neither can prove to a third party what the other wrote.
 
 #### COSE_Encrypt Construction
 
@@ -139,7 +139,7 @@ A plaintext message that contains a `skid` header but was not received inside an
 <span class="req" id="req-unpack-algorithm"></span>A recipient MUST process a received message as follows, and MUST reject the message if any step fails. Steps marked *ordered* MUST be performed in the position given, because security depends on it; the other checks may be performed in any order that produces the same result.
 
 1. Decode the received bytes, validating every data item against [Encoding](#encoding). If the transport reported a media type, it MUST equal the media type of the outermost layer (`application/didcomm-plain+cbor` for a plaintext message).
-2. Identify the outermost layer: a CBOR map is a plaintext message; tag 96 with `typ` `application/didcomm-encrypted+cbor` is anoncrypt; tag 96 with `typ` `application/didcomm-authcrypt+cbor` is authcrypt; tag 18 with `typ` `application/didcomm-signed+cbor` is a signed message. Anything else MUST be rejected.
+2. Identify the outermost layer: a CBOR map is a plaintext message; tag 96 with `typ` `application/didcomm-encrypted+cbor` is anoncrypt; tag 96 with `typ` `application/didcomm-authcrypt+cbor` is authcrypt; tag 18 with `typ` `application/didcomm-signed+cbor` is a signed message; tag 16 with `typ` `application/didcomm-session+cbor` is a [session message](#session-messages), which is processed as described in [Receiving a Session Message](#receiving-a-session-message) instead of the steps below (a recipient that does not implement sessions rejects it). Anything else MUST be rejected.
 3. *Ordered.* Before opening an envelope, determine its inner layer: the media type in its `content type` header, or a plaintext message when that header is absent (a signed message always contains a plaintext message). A `content type` of `application/didcomm-plain+cbor` MUST be rejected, since the header is only present when the content is an envelope (see [COSE_Encrypt Construction](#cose_encrypt-construction)). <span class="req" id="req-unpack-combination"></span>The layers received so far together with the inner layer MUST form the beginning of one of the envelope combinations allowed in [IANA Media Types](#iana-media-types); a recipient MUST reject any other combination without decrypting the inner layer.
 4. Open the envelope:
    * anoncrypt: verify that the unprotected header is empty and that `rcpt` matches the recipient `kid` values, then unwrap the CEK with a key the recipient holds and decrypt;
@@ -185,7 +185,7 @@ Implementations MUST choose nonces securely. Since every message uses a fresh ra
 
 #### Perfect Forward Secrecy
 
-The mapping of the Perfect Forward Secrecy concepts to DIDComm requires some discussion, due to the lack of a session construct. Please refer to the [DIDComm Guidebook](https://didcomm.org/book/v2/pfs) for details.
+The mapping of the Perfect Forward Secrecy concepts to stateless DIDComm messages requires some discussion. Please refer to the [DIDComm Guidebook](https://didcomm.org/book/v2/pfs) for details. Parties that need forward secrecy and post-compromise security for a conversation can use a [session](#sessions), whose baseline suite is a double ratchet.
 
 Both anoncrypt and authcrypt encrypt each message using fresh ephemeral keys. Compromise of a sender's long-term signing key does not allow previously sent messages to be decrypted. Compromise of a recipient's `keyAgreement` key does allow messages previously sent to that key to be decrypted.
 

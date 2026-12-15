@@ -22,7 +22,7 @@ During the development of DIDComm v2, the community discussed switching to CBOR 
 
 #### Sessions
 
-DIDComm v3 authcrypt is non-repudiable. A future session mechanism, in which parties establish a shared key with an interactive handshake, is expected to provide authenticated messaging that is repudiable, along with stronger forward secrecy.
+[Sessions](#sessions) are defined in this version, with a two-party baseline suite. Future work includes suites for groups (for example based on MLS), and a baseline suite version whose ratchet also uses post-quantum key encapsulation, for post-compromise security against a quantum adversary.
 
 ### Beyond Messaging
 

@@ -1,4 +1,3 @@
-
 {
   "public_root": "./docs",
   "resource_path": "./docs",
@@ -27,6 +26,7 @@
         "transports.md",
         "protocols.md",
         "routing.md",
+        "sessions.md",
         "out_of_band.md",
         "feature_discovery.md",
         "empty.md",
@@ -34,6 +34,36 @@
         "i18n.md",
         "future_proofing.md",
         "appendix.md"
+      ]
+    },
+    {
+      "title": "did:session DID Method (DIDComm v3 Sessions) Editor's Draft",
+      "logo": "https://rawcdn.githack.com/decentralized-identity/decentralized-identity.github.io/a3ca39717e440302d1fd99a796e7f00e1c42eb2d/images/logo-flat.svg",
+      "logo_link": "https://identity.foundation",
+      "source": {
+        "host": "github",
+        "account": "decentralized-identity",
+        "repo": "didcomm-messaging"
+      },
+      "output_path": "./docs/spec/did-session",
+      "spec_directory": "./docs/spec-files-did-session",
+      "markdown_paths": [
+        "did_session.md"
+      ]
+    },
+    {
+      "title": "DIDComm Session Suite: Post-Quantum Hybrid Double Ratchet 1.0 Editor's Draft",
+      "logo": "https://rawcdn.githack.com/decentralized-identity/decentralized-identity.github.io/a3ca39717e440302d1fd99a796e7f00e1c42eb2d/images/logo-flat.svg",
+      "logo_link": "https://identity.foundation",
+      "source": {
+        "host": "github",
+        "account": "decentralized-identity",
+        "repo": "didcomm-messaging"
+      },
+      "output_path": "./docs/spec/session-pqdr",
+      "spec_directory": "./docs/spec-files-session-pqdr",
+      "markdown_paths": [
+        "pqdr.md"
       ]
     },
     {
