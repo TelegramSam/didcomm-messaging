@@ -110,3 +110,11 @@ Each question lists the options and the one chosen for now.
     - a `propose` names exactly one responder;
     - the `service` value contains only text, maps and arrays;
     - session problem reports are defined in one place.
+- **Demo (round 4).** Building sessions into the demo raised these points, now settled in the spec:
+  - The transcript hash uses parent DIDs exactly as sent. Checks that an `accept` came from the right party compare DIDs by equivalence, so the long and short forms of did:peer:4 match.
+  - A responder SHOULD NOT send in the session until its `accept` has been delivered, because initiators need not retain early messages.
+  - A member that sends `e.p.session.failed` deletes its own state too.
+  - Parties may hold several sessions at once.
+  - Sessions survive rotation of a parent DID.
+  - Tag 16 identifies a session message on transports that carry no media type.
+  - Question 9, linking at the mediator, is still a privacy note. The demo registers session DIDs over the same mediation relationship as the parent DID.
