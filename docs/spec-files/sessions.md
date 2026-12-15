@@ -90,7 +90,7 @@ A responder that does not accept the proposal, because it supports none of the o
 
 #### Establishing the session
 
-<span class="req" id="req-session-transcript"></span>Both parties compute the **session transcript hash**:
+<span class="req" id="req-session-transcript"></span>Both parties MUST compute the **session transcript hash** as follows, and suites MUST derive their keys from it:
 
     TH = SHA-256( encode( ["DIDComm session", propose.id, propose.body, accept.body] ) )
 
@@ -127,7 +127,7 @@ The suite defines every other header parameter and the ciphertext. Only the reci
 
 The plaintext message inside a session message is an ordinary DIDComm plaintext message. <span class="req" id="req-session-plaintext"></span>It MUST contain a `from` header whose value is the sender's session DID, and a `to` header whose value contains the recipient's session DID. It MUST NOT contain `skid` or `from_prior`. Session DIDs are never rotated; a party that wants different DIDs sets up a new session.
 
-A session message always contains a plaintext message; it does not contain other envelopes, and it is not placed inside other envelopes for the recipient. It is carried to the recipient by [routing](#routing-protocol-20) like any other message: the sender resolves the recipient's session DID, using the service from the setup messages, and wraps the session message in `forward` messages for the `routingKeys` of that service. The `next` of the innermost `forward` is the recipient's session DID.
+A session message always contains a plaintext message; it does not contain other envelopes, and it is not placed inside other envelopes for the recipient. It is carried to the recipient by [routing](#routing-protocol-20) like any other message: the sender resolves the recipient's session DID, using the service from the setup messages, and wraps the session message in `forward` messages for the `routingKeys` of that service. <span class="req" id="req-session-next"></span>The `next` of the innermost `forward` MUST be the recipient's session DID.
 
 #### Sending a Session Message
 

@@ -16,7 +16,7 @@ The `session-id` is the [base64url](https://www.rfc-editor.org/rfc/rfc4648#secti
 
 ## Creating Session DIDs
 
-Session DIDs are created by the Session Protocol. Let `propose` and `accept` be the setup messages of a session, and `encode` the deterministic CBOR encoding of the DIDComm specification's [Encoding](../#encoding) rules. `propose.id` is a text string, and `propose.body` and `accept.body` are the decoded `body` maps of the messages.
+<span class="req" id="req-did-session-derive"></span>Session DIDs are created by the Session Protocol, and members MUST compute them exactly as follows. Let `propose` and `accept` be the setup messages of a session, and `encode` the deterministic CBOR encoding of the DIDComm specification's [Encoding](../#encoding) rules. `propose.id` is a text string, and `propose.body` and `accept.body` are the decoded `body` maps of the messages.
 
 <span class="req" id="req-did-session-initiator"></span>The initiator's session DID is:
 

@@ -41,7 +41,7 @@ The `params` in `accept`:
 
 ## Key Schedule
 
-Both parties compute:
+<span class="req" id="req-pqdr-key-schedule"></span>Both parties MUST compute:
 
     DH0 = X25519(er, EI) = X25519(ei, ER)
     SS  = the ML-KEM shared secret (the responder from Encaps, the initiator from ML-KEM.Decaps(dk, CT))
@@ -69,7 +69,7 @@ Each member holds:
 | `SKIPPED` | message keys of skipped messages, indexed by (ratchet public key, message number) |
 | `own`, `peer` | the two session DIDs |
 
-<span class="req" id="req-pqdr-init"></span>The responder initializes its state when it sends `accept`:
+<span class="req" id="req-pqdr-init"></span>Each member MUST initialize its state as follows. The responder initializes its state when it sends `accept`:
 
     RK = SK;  DHs = (er, ER);  DHr = none;  CKs = CK0;  CKr = none
     Ns = Nr = PN = 0;  HKs = HKRI;  HKr = HKIR
@@ -100,7 +100,7 @@ A session message of this suite is:
 
     16([ protected, {}, ciphertext ])
 
-<span class="req" id="req-pqdr-header"></span>The protected header is a map with exactly these entries:
+<span class="req" id="req-pqdr-header"></span>The protected header MUST be a map with exactly these entries:
 
 | Label | Value |
 |---|---|
@@ -120,7 +120,7 @@ where `nonce_h` is 12 fresh random bytes and `aad` is the UTF-8 bytes of the rec
 
 ## Sending
 
-<span class="req" id="req-pqdr-send"></span>To encrypt plaintext message `P` for the other member:
+<span class="req" id="req-pqdr-send"></span>To encrypt plaintext message `P` for the other member, the sender MUST perform:
 
     (CKs, mk) = KDF_CK(CKs)
     header = {"dh": DHs.public, "n": Ns, "pn": PN}
@@ -130,7 +130,7 @@ where `nonce_h` is 12 fresh random bytes and `aad` is the UTF-8 bytes of the rec
 
 ## Receiving
 
-The recipient finds the session by `sid` (the DIDComm specification's [Receiving a Session Message](../#receiving-a-session-message)) and then:
+<span class="req" id="req-pqdr-receive"></span>The recipient finds the session by `sid` (the DIDComm specification's [Receiving a Session Message](../#receiving-a-session-message)), and then MUST perform these steps:
 
 1. Verifies that the protected header has exactly the entries listed in [Message Format](#message-format), with values of the right types, and that the unprotected header is empty. Splits `hdr` into `nonce_h` (12 bytes) and the rest, and decrypts the header with `HKr`, `aad = sid`. It decodes the header and checks that it is a map with exactly the keys `dh` (32-byte byte string), `n` and `pn` (unsigned integers).
 2. If (`dh`, `n`) is in `SKIPPED`, takes that message key out of `SKIPPED` and continues at step 6.
